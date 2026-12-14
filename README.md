@@ -1,113 +1,111 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Medical Mobile
 
-# Getting Started
+[Español](README.es.md)
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-## Step 1: Start Metro
+> **Status:** in development. Phase 1 (base setup) in progress.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Tech stack
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Framework:** React Native 0.89 (CLI, New Architecture) with React 19 and TypeScript (strict)
+- **Tests:** Jest with React Native Testing Library, 100% coverage
+- **Code quality:** ESLint (`@react-native/eslint-config`) and Prettier, with the same style as Medical Web
+- **Continuous integration:** GitHub Actions
 
-```sh
-# Using npm
-npm start
+## Requirements
 
-# OR using Yarn
-yarn start
+- Node.js 22.11 or newer
+- For Android: JDK 17 and Android Studio (SDK and an emulator, or a phone with USB debugging)
+- For iOS: a Mac with Xcode, Ruby and CocoaPods
+- [Medical API](https://github.com/pablobonillaq/medical-api) running locally (port 3000)
+
+See React Native's [environment setup](https://reactnative.dev/docs/set-up-your-environment) for each platform.
+
+## Getting started
+
+```bash
+git clone <repository-url>
+cd medicalMobile
+npm install
+npm start               # Metro, in its own terminal
 ```
 
-## Step 2: Build and run your app
+In another terminal:
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
+```bash
+# Android: the emulator or phone reaches the API on this computer as localhost
+adb reverse tcp:3000 tcp:3000
 npm run android
 
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
-
-```sh
-# Using npm
+# iOS (on a Mac): the simulator already reaches localhost
+bundle install           # the first time
+cd ios && bundle exec pod install && cd ..
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+The first screen says whether the app can reach the API ("Servicio disponible").
 
-```sh
-npx react-native spm update
+### Where the app finds the API
+
+`src/config/env.ts`: `http://localhost:3000` while developing, and the production address in a release build. `adb reverse` has to be run again each time the emulator starts or the phone is plugged in.
+
+## Scripts
+
+| Command                 | Description                                                      |
+| ----------------------- | ---------------------------------------------------------------- |
+| `npm start`             | Starts Metro, the JavaScript bundler                             |
+| `npm run android`       | Builds and opens the app on an Android emulator or phone         |
+| `npm run ios`           | Builds and opens the app on an iOS simulator (Mac only)          |
+| `npm run typecheck`     | Type-checks the code with TypeScript                             |
+| `npm run lint`          | Lints the code with ESLint                                       |
+| `npm run format`        | Formats the code with Prettier                                   |
+| `npm run check`         | Runs typecheck, lint, the format check and the tests             |
+| `npm test`              | Runs the tests                                                   |
+| `npm run test:coverage` | Runs the tests with the coverage report, which must stay at 100% |
+
+## Testing
+
+Tests live next to the code they test (`*.test.ts`, `*.test.tsx`) and use Jest with React Native Testing Library: screens are found by role and text, as a screen reader would. Coverage is kept at **100%** of lines, branches, functions and statements, and `npm run test:coverage` fails if any of them drops (`coverageThreshold` in `jest.config.js`).
+
+### Continuous integration
+
+On every push to `main` and every pull request, [GitHub Actions](.github/workflows/ci.yml) runs the type check, ESLint, the Prettier check and the tests with coverage.
+
+## Code shared with Medical Web
+
+What does not depend on the browser or Next.js (Zod schemas, types, texts in Spanish and English, Redux slices, date formats) is copied from Medical Web as each phase needs it. Both projects use the same Prettier style and the same `@/` alias for `src/`, so a copied file needs no changes. Each copied file says so at the top.
+
+## Project structure
+
+```
+.github/
+└── workflows/ci.yml       # CI: types, lint, format and tests with coverage
+android/                   # the Android project (Gradle)
+ios/                       # the iOS project (Xcode, CocoaPods)
+src/
+├── api/
+│   └── health.ts          # getApiStatus(): whether the API and its database answer
+├── app/
+│   └── App.tsx            # root of the app: safe area, status bar and the first screen
+├── components/
+│   └── api-status.tsx     # says whether the service is available
+└── config/
+    └── env.ts             # where the app finds the API
+index.js                   # registers the app with React Native
+jest.setup.js              # mocks for what only exists on a phone (safe area insets)
 ```
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+## Roadmap
 
-```sh
-npx react-native spm add --deintegrate
-```
-
-#### Using CocoaPods instead
-
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
-
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
-
-To switch an existing app from Swift Package Manager to CocoaPods, run:
-
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
-
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+1. Base setup: TypeScript, `@/` alias, ESLint, Prettier, Jest with 100% coverage, CI and connection to the API
+2. Design system and languages: tokens from Medical Web, light and dark themes, accessible base components, Spanish and English
+3. Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests
+4. Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry
+5. Public catalog: services and doctors
+6. Patient area: profile, booking, my appointments, access log
+7. Patient records: medical history and files
+8. Chat with the front desk, in real time
+9. Doctor area: agenda, weekly schedule and time off
+10. Records for doctors: medical history, clinical notes and files
+11. Release: icons, splash screen, signing, release builds and end-to-end tests

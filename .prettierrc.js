@@ -1,5 +1,7 @@
+// The same style as medical-web, so files copied from it need no changes
 module.exports = {
-  arrowParens: 'avoid',
   singleQuote: true,
-  trailingComma: 'all',
-};
+  semi: false,
+  tabWidth: 2,
+  printWidth: 100,
+}
