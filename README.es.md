@@ -4,7 +4,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fase 1 (configuración base) en curso.
+> **Estado:** en desarrollo. Fase 1 (configuración base) completada. Fase 2 (sistema de diseño e idiomas) en curso.
 
 ## Tecnologías
 
@@ -72,6 +72,18 @@ Las pruebas están junto al código que prueban (`*.test.ts`, `*.test.tsx`) y us
 
 En cada push a `main` y en cada pull request, [GitHub Actions](.github/workflows/ci.yml) ejecuta la verificación de tipos, ESLint, la revisión de Prettier y las pruebas con cobertura.
 
+## Sistema de diseño
+
+Los colores son los tokens de Medical Web, con los mismos nombres y valores (`src/theme/tokens.ts`), en un tema claro y uno oscuro: el del teléfono o el que se elija en la app. Cada color de texto pasa un contraste de 4.5:1 y cada borde 3:1, en los dos temas (`tokens.test.ts`). Los componentes de `src/components/ui` toman sus colores del tema, nunca valores sueltos:
+
+- **Tamaño del texto del sistema:** el texto crece con el tamaño de letra elegido en los ajustes del teléfono, y las pantallas se desplazan cuando no cabe.
+- **Zonas táctiles:** de al menos 48 × 48, la guía de Android, que también cubre los 44 de iOS.
+- **Lectores de pantalla:** cada control tiene rol y nombre. Los títulos son encabezados, un botón que carga dice que está ocupado y los errores se anuncian.
+
+## Idiomas
+
+Español e inglés, con los mismos textos que Medical Web (`src/i18n/dictionaries`, copiados de ahí). La app abre en el idioma del teléfono cuando es uno de ellos, y en español si no. Cada idioma se nombra en sí mismo, para que cualquiera encuentre el suyo.
+
 ## Código compartido con Medical Web
 
 Lo que no depende del navegador ni de Next.js (esquemas de Zod, tipos, textos en español e inglés, slices de Redux, formatos de fecha) se copia de Medical Web conforme cada fase lo necesita. Los dos proyectos usan el mismo estilo de Prettier y el mismo alias `@/` para `src/`, así que un archivo copiado no necesita cambios. Cada archivo copiado lo indica al inicio.
@@ -87,18 +99,31 @@ src/
 ├── api/
 │   └── health.ts          # getApiStatus(): si la API y su base de datos responden
 ├── app/
-│   └── App.tsx            # raíz de la app: área segura, barra de estado y la primera pantalla
+│   └── App.tsx            # raíz de la app: área segura, tema, idioma y barra de estado
 ├── components/
-│   └── api-status.tsx     # dice si el servicio está disponible
-└── config/
-    └── env.ts             # dónde encuentra la app a la API
+│   ├── api-status.tsx     # dice si el servicio está disponible
+│   └── ui/                # componentes base accesibles: texto, botón, campo de texto, aviso, insignia, tarjeta, pantalla, grupo de opciones
+├── config/
+│   └── env.ts             # dónde encuentra la app a la API
+├── i18n/
+│   ├── config.ts          # los idiomas (copiado de Medical Web)
+│   ├── dictionaries/      # los textos en español e inglés (copiados de Medical Web)
+│   ├── i18n.tsx           # I18nProvider y useI18n(): el idioma en uso y sus textos
+│   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
+├── screens/
+│   └── home-screen.tsx    # la clínica, el estado del servicio, y el tema y el idioma
+├── test/
+│   └── render.tsx         # renderWithProviders(): renderiza dentro del tema y el idioma
+└── theme/
+    ├── theme.tsx          # ThemeProvider y useTheme(): el tema del teléfono o el elegido
+    └── tokens.ts          # colores (los de Medical Web), espacios, radios y el tamaño táctil mínimo
 index.js                   # registra la app en React Native
 jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura)
 ```
 
 ## Plan de desarrollo
 
-1. Configuración base: TypeScript, alias `@/`, ESLint, Prettier, Jest con 100% de cobertura, CI y conexión a la API
+1. ~~Configuración base: TypeScript, alias `@/`, ESLint, Prettier, Jest con 100% de cobertura, CI y conexión a la API~~ ✅
 2. Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés
 3. Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas
 4. Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración

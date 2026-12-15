@@ -1,33 +1,39 @@
 import { render, screen } from '@testing-library/react-native'
 import { useColorScheme } from 'react-native'
-import { getApiStatus } from '@/api/health'
+import { colors } from '@/theme/tokens'
 import { App } from './App'
 
-jest.mock('@/api/health', () => ({ getApiStatus: jest.fn() }))
+jest.mock('@/api/health', () => ({ getApiStatus: jest.fn(async () => 'up') }))
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
   default: jest.fn(() => 'light'),
 }))
+jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+  locale: 'es-MX',
+} as Intl.ResolvedDateTimeFormatOptions)
 
 describe('App', () => {
-  it('names the clinic and says whether the service is available', async () => {
-    jest.mocked(getApiStatus).mockResolvedValue('up')
+  it("opens in the phone's language and theme", async () => {
+    jest.mocked(useColorScheme).mockReturnValue('dark')
 
     await render(<App />)
 
     expect(screen.getByRole('header', { name: 'Clínica' })).toBeOnTheScreen()
+    expect(screen.getByRole('radio', { name: 'Sistema' })).toBeChecked()
     expect(await screen.findByText('Servicio disponible')).toBeOnTheScreen()
+    expect(screen.getByRole('header', { name: 'Clínica' })).toHaveStyle({
+      color: colors.dark.foreground,
+    })
   })
 
-  it('follows the dark theme of the system', async () => {
-    jest.mocked(useColorScheme).mockReturnValue('dark')
-    jest.mocked(getApiStatus).mockResolvedValue('down')
+  it('follows a phone in the light theme too', async () => {
+    jest.mocked(useColorScheme).mockReturnValue('light')
 
     await render(<App />)
 
-    expect(await screen.findByText('Servicio no disponible')).toHaveStyle({
-      color: '#9ca3af',
+    expect(await screen.findByText('Servicio disponible')).toBeOnTheScreen()
+    expect(screen.getByRole('header', { name: 'Clínica' })).toHaveStyle({
+      color: colors.light.foreground,
     })
-    expect(screen.getByRole('header')).toHaveStyle({ color: '#f3f4f6' })
   })
 })

@@ -4,7 +4,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phase 1 (base setup) in progress.
+> **Status:** in development. Phase 1 (base setup) completed. Phase 2 (design system and languages) in progress.
 
 ## Tech stack
 
@@ -72,6 +72,18 @@ Tests live next to the code they test (`*.test.ts`, `*.test.tsx`) and use Jest w
 
 On every push to `main` and every pull request, [GitHub Actions](.github/workflows/ci.yml) runs the type check, ESLint, the Prettier check and the tests with coverage.
 
+## Design system
+
+The colors are Medical Web's tokens, with the same names and values (`src/theme/tokens.ts`), in a light and a dark theme: the phone's, or the one chosen in the app. Every text color passes 4.5:1 contrast and every border 3:1, in both themes (`tokens.test.ts`). The components in `src/components/ui` take their colors from the theme, never raw values:
+
+- **Text sizes follow the system:** text grows with the font size chosen in the phone's settings, and screens scroll when it does not fit.
+- **Touch targets:** at least 48 × 48, the Android guideline, which also covers iOS's 44.
+- **Screen readers:** every control has a role and a name. Titles are headers, a loading button says it is busy, and errors are announced.
+
+## Languages
+
+Spanish and English, with the same texts as Medical Web (`src/i18n/dictionaries`, copied from it). The app opens in the phone's language when it is one of them, and in Spanish otherwise. Each language is named in itself, so anyone finds theirs.
+
 ## Code shared with Medical Web
 
 What does not depend on the browser or Next.js (Zod schemas, types, texts in Spanish and English, Redux slices, date formats) is copied from Medical Web as each phase needs it. Both projects use the same Prettier style and the same `@/` alias for `src/`, so a copied file needs no changes. Each copied file says so at the top.
@@ -87,18 +99,31 @@ src/
 ├── api/
 │   └── health.ts          # getApiStatus(): whether the API and its database answer
 ├── app/
-│   └── App.tsx            # root of the app: safe area, status bar and the first screen
+│   └── App.tsx            # root of the app: safe area, theme, language and status bar
 ├── components/
-│   └── api-status.tsx     # says whether the service is available
-└── config/
-    └── env.ts             # where the app finds the API
+│   ├── api-status.tsx     # says whether the service is available
+│   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group
+├── config/
+│   └── env.ts             # where the app finds the API
+├── i18n/
+│   ├── config.ts          # the languages (copied from Medical Web)
+│   ├── dictionaries/      # the texts in Spanish and English (copied from Medical Web)
+│   ├── i18n.tsx           # I18nProvider and useI18n(): the language in use and its texts
+│   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
+├── screens/
+│   └── home-screen.tsx    # the clinic, the service status, and the theme and language
+├── test/
+│   └── render.tsx         # renderWithProviders(): renders inside the theme and the language
+└── theme/
+    ├── theme.tsx          # ThemeProvider and useTheme(): the phone's theme or the chosen one
+    └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
 index.js                   # registers the app with React Native
 jest.setup.js              # mocks for what only exists on a phone (safe area insets)
 ```
 
 ## Roadmap
 
-1. Base setup: TypeScript, `@/` alias, ESLint, Prettier, Jest with 100% coverage, CI and connection to the API
+1. ~~Base setup: TypeScript, `@/` alias, ESLint, Prettier, Jest with 100% coverage, CI and connection to the API~~ ✅
 2. Design system and languages: tokens from Medical Web, light and dark themes, accessible base components, Spanish and English
 3. Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests
 4. Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry

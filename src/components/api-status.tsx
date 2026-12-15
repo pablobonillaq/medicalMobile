@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, useColorScheme } from 'react-native'
 import { getApiStatus, type ApiStatus as Status } from '@/api/health'
-
-const LABELS: Record<Status | 'checking', string> = {
-  checking: 'Comprobando el servicio…',
-  up: 'Servicio disponible',
-  down: 'Servicio no disponible',
-}
+import { useI18n } from '@/i18n/i18n'
+import { AppText } from './ui/app-text'
 
 // Whether the app can reach the API, checked once when it opens. On Android, screen readers
 // announce the answer when it arrives (accessibilityLiveRegion)
 export function ApiStatus() {
-  const dark = useColorScheme() === 'dark'
+  const { t } = useI18n()
   const [status, setStatus] = useState<Status | 'checking'>('checking')
 
   useEffect(() => {
@@ -24,15 +19,14 @@ export function ApiStatus() {
     }
   }, [])
 
+  const label = {
+    checking: t.apiStatus.unknown,
+    up: t.apiStatus.online,
+    down: t.apiStatus.offline,
+  }[status]
   return (
-    <Text accessibilityLiveRegion="polite" style={[styles.text, dark && styles.textDark]}>
-      {LABELS[status]}
-    </Text>
+    <AppText variant="muted" accessibilityLiveRegion="polite">
+      {label}
+    </AppText>
   )
 }
-
-const styles = StyleSheet.create({
-  // The contrast of the web's muted text: 4.5:1 or more on each theme's background
-  text: { fontSize: 16, color: '#4b5563' },
-  textDark: { color: '#9ca3af' },
-})

@@ -1,37 +1,27 @@
-import { StatusBar, StyleSheet, Text, useColorScheme, View } from 'react-native'
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { ApiStatus } from '@/components/api-status'
+import { StatusBar } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { I18nProvider } from '@/i18n/i18n'
+import { HomeScreen } from '@/screens/home-screen'
+import { ThemeProvider, useTheme } from '@/theme/theme'
 
-// The root of the app: the safe area (notch, status and navigation bars), the status bar in the
-// colors of the system theme, and for now one screen that says whether the API can be reached
+// The status bar's icons, light on the dark theme and dark on the light one. The app is drawn
+// edge to edge, so the screen's background shows behind it
+function ThemedStatusBar() {
+  const { scheme } = useTheme()
+  return <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
+}
+
+// The root of the app: the safe area (notch, status and navigation bars), the theme and the
+// language, around its screens
 export function App() {
-  const dark = useColorScheme() === 'dark'
-
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <SafeAreaView style={[styles.screen, dark && styles.screenDark]}>
-        <View style={styles.content}>
-          <Text accessibilityRole="header" style={[styles.title, dark && styles.titleDark]}>
-            Clínica
-          </Text>
-          <ApiStatus />
-        </View>
-      </SafeAreaView>
+      <ThemeProvider>
+        <I18nProvider>
+          <ThemedStatusBar />
+          <HomeScreen />
+        </I18nProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   )
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#ffffff' },
-  screenDark: { backgroundColor: '#0b0f17' },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    padding: 24,
-  },
-  title: { fontSize: 28, fontWeight: '600', color: '#111827' },
-  titleDark: { color: '#f3f4f6' },
-})
