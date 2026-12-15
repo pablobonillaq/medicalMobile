@@ -43,11 +43,7 @@ export function ApiStatus() {
   return (
     <View style={styles.status}>
       <View style={styles.label}>
-        <View
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={[styles.dot, { backgroundColor: dots[status] }]}
-        />
+        <View aria-hidden style={[styles.dot, { backgroundColor: dots[status] }]} />
         <AppText variant="muted">{t.apiStatus[status]}</AppText>
       </View>
       {status === 'offline' && (

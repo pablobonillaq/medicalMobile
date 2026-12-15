@@ -1,6 +1,10 @@
+[English](README.md) | **Español**
+
 # Medical Mobile
 
-[English](README.md)
+[![CI](https://github.com/pablobonillaq/medicalMobile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pablobonillaq/medicalMobile/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=pablobonillaq_medicalMobile&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=pablobonillaq_medicalMobile)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=pablobonillaq_medicalMobile&metric=coverage)](https://sonarcloud.io/summary/new_code?id=pablobonillaq_medicalMobile)
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
@@ -11,7 +15,8 @@ App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), com
 - **Framework:** React Native 0.89 (CLI, Nueva Arquitectura) con React 19 y TypeScript (estricto)
 - **Estado:** Redux Toolkit (slices, thunks) y redux-saga para los flujos de larga duración, como en Medical Web
 - **Pruebas:** Jest con React Native Testing Library y MSW, cobertura del 100%
-- **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web
+- **Librería de componentes:** documentada en Storybook (React Native for Web), con revisiones de accesibilidad (axe)
+- **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web, y SonarQube Cloud
 - **Integración continua:** GitHub Actions
 
 ## Requisitos
@@ -53,17 +58,19 @@ La primera pantalla dice si la app llega a la API ("Servicio disponible").
 
 ## Scripts
 
-| Comando                 | Descripción                                                                |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `npm start`             | Inicia Metro, el empaquetador de JavaScript                                |
-| `npm run android`       | Compila y abre la app en un emulador o teléfono Android                    |
-| `npm run ios`           | Compila y abre la app en un simulador de iOS (solo en Mac)                 |
-| `npm run typecheck`     | Verifica los tipos con TypeScript                                          |
-| `npm run lint`          | Revisa el código con ESLint                                                |
-| `npm run format`        | Formatea el código con Prettier                                            |
-| `npm run check`         | Ejecuta typecheck, lint, la revisión de formato y las pruebas              |
-| `npm test`              | Ejecuta las pruebas                                                        |
-| `npm run test:coverage` | Ejecuta las pruebas con el reporte de cobertura, que debe quedarse en 100% |
+| Comando                   | Descripción                                                                |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `npm start`               | Inicia Metro, el empaquetador de JavaScript                                |
+| `npm run android`         | Compila y abre la app en un emulador o teléfono Android                    |
+| `npm run ios`             | Compila y abre la app en un simulador de iOS (solo en Mac)                 |
+| `npm run typecheck`       | Verifica los tipos con TypeScript                                          |
+| `npm run lint`            | Revisa el código con ESLint                                                |
+| `npm run format`          | Formatea el código con Prettier                                            |
+| `npm run check`           | Ejecuta typecheck, lint, la revisión de formato y las pruebas              |
+| `npm test`                | Ejecuta las pruebas                                                        |
+| `npm run test:coverage`   | Ejecuta las pruebas con el reporte de cobertura, que debe quedarse en 100% |
+| `npm run storybook`       | Abre Storybook en el puerto 6006                                           |
+| `npm run build-storybook` | Genera el sitio estático de Storybook (`storybook-static/`)                |
 
 ## Pruebas
 
@@ -73,7 +80,17 @@ Las peticiones a la API las responde **MSW** (`mocks/`), como en Medical Web: un
 
 ### Integración continua
 
-En cada push a `main` y en cada pull request, [GitHub Actions](.github/workflows/ci.yml) ejecuta la verificación de tipos, ESLint, la revisión de Prettier y las pruebas con cobertura.
+En cada push a `main` y en cada pull request, [GitHub Actions](.github/workflows/ci.yml) ejecuta la verificación de tipos, ESLint, la revisión de Prettier, las pruebas con cobertura y el build de Storybook. Después envía el reporte de cobertura a **SonarQube Cloud**, que evalúa el Quality Gate (bugs, vulnerabilidades, code smells, duplicación y cobertura del código nuevo).
+
+## Librería de componentes
+
+Los componentes de `src/components/ui/` tienen sus historias en Storybook, que los muestra en el navegador con React Native for Web. La barra de herramientas cambia entre el tema claro y el oscuro y entre español e inglés, y el panel de Accesibilidad ejecuta axe en cada historia. Los componentes usan props `aria-*` (`aria-busy`, `aria-checked`, `aria-hidden`) en lugar de `accessibilityState`, porque tanto React Native como React Native for Web los convierten en lo que leen los lectores de pantalla.
+
+**Storybook:** https://pablobonillaq.github.io/medicalMobile/ (se publica en cada push a `main`).
+
+```bash
+npm run storybook   # http://localhost:6006
+```
 
 ## Datos
 
@@ -99,7 +116,10 @@ Lo que no depende del navegador ni de Next.js (esquemas de Zod, tipos, textos en
 
 ```
 .github/
-└── workflows/ci.yml       # CI: tipos, lint, formato y pruebas con cobertura
+└── workflows/
+    ├── ci.yml             # CI: tipos, lint, formato, pruebas con cobertura, Storybook y SonarQube
+    └── storybook.yml      # publica Storybook en GitHub Pages
+.storybook/                # Storybook: React Native for Web, la barra de tema e idioma, axe
 android/                   # el proyecto de Android (Gradle)
 ios/                       # el proyecto de iOS (Xcode, CocoaPods)
 src/
@@ -134,6 +154,7 @@ index.js                   # registra la app en React Native
 jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura)
 jest.setup-after-env.ts    # inicia la API falsa (MSW) para cada prueba
 mocks/                     # las respuestas de la API falsa (MSW), con la forma de la API real
+sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de cobertura
 ```
 
 ## Plan de desarrollo

@@ -18,7 +18,12 @@ module.exports = {
   // msw/node is for Node.js only, so its package hides it from React Native: the tests, which run
   // in Node.js, load it by its path
   moduleNameMapper: { '^msw/node$': '<rootDir>/node_modules/msw/lib/node/index.js' },
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.test.{ts,tsx}', '!src/test/**'],
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.test.{ts,tsx}',
+    '!src/**/*.stories.tsx',
+    '!src/test/**',
+  ],
   coverageThreshold: {
     global: { branches: 100, functions: 100, lines: 100, statements: 100 },
   },

@@ -42,7 +42,10 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={loading ? `${children}, ${loadingLabel}` : children}
-      accessibilityState={{ disabled, busy: loading }}
+      // aria-* rather than accessibilityState: React Native and React Native for Web (Storybook)
+      // both turn them into what screen readers read
+      aria-disabled={disabled}
+      aria-busy={loading}
       disabled={disabled}
       onPress={(event) => {
         if (!loading) onPress?.(event)
@@ -55,7 +58,8 @@ export function Button({
       ]}
       {...props}
     >
-      {loading && <ActivityIndicator color={foreground} />}
+      {/* The spinner is only seen: the button already says it is busy */}
+      {loading && <ActivityIndicator color={foreground} aria-hidden />}
       <Text style={[styles.text, { color: foreground }]}>{children}</Text>
     </Pressable>
   )

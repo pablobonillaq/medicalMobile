@@ -7,12 +7,15 @@ on:
 
 jobs:
   quality:
-    name: Lint, types, format and tests
+    name: Lint, types, format, tests, Storybook and SonarQube
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # SonarQube needs the full history to know which code is new
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -35,3 +38,12 @@ jobs:
       # Fails if any line, branch, function or statement of src/ is left untested
       - name: Tests with coverage
         run: npm run test:coverage
+
+      # The component library builds, so a broken story never reaches GitHub Pages
+      - name: Build Storybook
+        run: npm run build-storybook
+
+      - name: SonarQube Cloud analysis
+        uses: SonarSource/sonarqube-scan-action@v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

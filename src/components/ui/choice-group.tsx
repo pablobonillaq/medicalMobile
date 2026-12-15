@@ -35,7 +35,7 @@ export function ChoiceGroup<Value extends string>({
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               accessibilityLanguage={option.lang}
               onPress={() => onChange(option.value)}
               style={[
