@@ -4,12 +4,13 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fase 1 (configuración base) completada. Fase 2 (sistema de diseño e idiomas) en curso.
+> **Estado:** en desarrollo. Fases 1 y 2 completadas (configuración base, sistema de diseño e idiomas). Fase 3 (navegación y datos) en curso: la capa de datos está lista.
 
 ## Tecnologías
 
 - **Framework:** React Native 0.89 (CLI, Nueva Arquitectura) con React 19 y TypeScript (estricto)
-- **Pruebas:** Jest con React Native Testing Library, cobertura del 100%
+- **Estado:** Redux Toolkit (slices, thunks) y redux-saga para los flujos de larga duración, como en Medical Web
+- **Pruebas:** Jest con React Native Testing Library y MSW, cobertura del 100%
 - **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web
 - **Integración continua:** GitHub Actions
 
@@ -68,9 +69,15 @@ La primera pantalla dice si la app llega a la API ("Servicio disponible").
 
 Las pruebas están junto al código que prueban (`*.test.ts`, `*.test.tsx`) y usan Jest con React Native Testing Library: las pantallas se buscan por rol y por texto, como lo haría un lector de pantalla. La cobertura se mantiene en **100%** de líneas, ramas, funciones y sentencias, y `npm run test:coverage` falla si alguna baja (`coverageThreshold` en `jest.config.js`).
 
+Las peticiones a la API las responde **MSW** (`mocks/`), como en Medical Web: una petición sin respuesta hace fallar la prueba, así ninguna prueba llega a un servidor real. La app usa MSW 2, porque MSW 3, la versión de Medical Web, se publica solo como módulos ES que Jest no puede cargar en React Native; la API es la misma, salvo que `http` y `HttpResponse` vienen de `msw` en lugar de `msw/http`. Las sagas se prueban con redux-saga-test-plan.
+
 ### Integración continua
 
 En cada push a `main` y en cada pull request, [GitHub Actions](.github/workflows/ci.yml) ejecuta la verificación de tipos, ESLint, la revisión de Prettier y las pruebas con cobertura.
+
+## Datos
+
+Como en Medical Web, un store de Redux Toolkit guarda lo que comparten las pantallas, con thunks para una petición y su respuesta y sagas para los flujos de larga duración. `src/api/client.ts` tiene las mismas exportaciones que el cliente de Medical Web, así que sus slices funcionan aquí sin cambios; la diferencia es que la app llama a la API en su propia dirección en lugar de pasar por `/api`. Una saga revisa la API cada minuto, y antes después de una falla; se pausa mientras la app está en segundo plano, lo que ahorra batería y datos. Perder y recuperar la conexión se anuncia a los lectores de pantalla.
 
 ## Sistema de diseño
 
@@ -97,11 +104,11 @@ android/                   # el proyecto de Android (Gradle)
 ios/                       # el proyecto de iOS (Xcode, CocoaPods)
 src/
 ├── api/
-│   └── health.ts          # getApiStatus(): si la API y su base de datos responden
+│   └── client.ts          # apiRequest() y ApiError: peticiones JSON a la API (las exportaciones del cliente de Medical Web)
 ├── app/
 │   └── App.tsx            # raíz de la app: área segura, tema, idioma y barra de estado
 ├── components/
-│   ├── api-status.tsx     # dice si el servicio está disponible
+│   ├── api-status.tsx     # dice si el servicio está disponible, con un botón para reintentar
 │   └── ui/                # componentes base accesibles: texto, botón, campo de texto, aviso, insignia, tarjeta, pantalla, grupo de opciones
 ├── config/
 │   └── env.ts             # dónde encuentra la app a la API
@@ -112,19 +119,27 @@ src/
 │   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
 ├── screens/
 │   └── home-screen.tsx    # la clínica, el estado del servicio, y el tema y el idioma
+├── store/
+│   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
+│   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
+│   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
+│   ├── store.ts           # makeStore(): los slices y las sagas
+│   └── store-provider.tsx # un solo store mientras la app vive, que inicia y detiene sus sagas
 ├── test/
-│   └── render.tsx         # renderWithProviders(): renderiza dentro del tema y el idioma
+│   └── render.tsx         # renderWithProviders(): renderiza dentro de un store, el tema y el idioma
 └── theme/
     ├── theme.tsx          # ThemeProvider y useTheme(): el tema del teléfono o el elegido
     └── tokens.ts          # colores (los de Medical Web), espacios, radios y el tamaño táctil mínimo
 index.js                   # registra la app en React Native
 jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura)
+jest.setup-after-env.ts    # inicia la API falsa (MSW) para cada prueba
+mocks/                     # las respuestas de la API falsa (MSW), con la forma de la API real
 ```
 
 ## Plan de desarrollo
 
 1. ~~Configuración base: TypeScript, alias `@/`, ESLint, Prettier, Jest con 100% de cobertura, CI y conexión a la API~~ ✅
-2. Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés
+2. ~~Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés~~ ✅
 3. Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas
 4. Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración
 5. Catálogo público: servicios y médicos

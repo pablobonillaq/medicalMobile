@@ -1,45 +1,73 @@
-import { screen } from '@testing-library/react-native'
-import { getApiStatus } from '@/api/health'
+import { server } from '@mocks/node'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { http } from 'msw'
+import { AccessibilityInfo } from 'react-native'
+import { statusChecked } from '@/store/api-status-slice'
 import { renderWithProviders } from '@/test/render'
 import { ApiStatus } from './api-status'
 
-jest.mock('@/api/health', () => ({ getApiStatus: jest.fn() }))
+const announce = () => jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
 
 describe('ApiStatus', () => {
-  it('says whether the service answers, in the language of the app', async () => {
-    jest.mocked(getApiStatus).mockResolvedValue('up')
-
-    await renderWithProviders(<ApiStatus />, { locale: 'en' })
-
-    expect(await screen.findByText('Service available')).toBeOnTheScreen()
-  })
-
-  it('says when it does not', async () => {
-    jest.mocked(getApiStatus).mockResolvedValue('down')
-
-    await renderWithProviders(<ApiStatus />)
-
-    expect(await screen.findByText('Servicio no disponible')).toBeOnTheScreen()
-  })
-
-  it('says it is checking while the API has not answered', async () => {
-    jest.mocked(getApiStatus).mockReturnValue(new Promise(() => {}))
-
+  it('says it is checking before the first answer', async () => {
     await renderWithProviders(<ApiStatus />)
 
     expect(screen.getByText('Comprobando el servicio…')).toBeOnTheScreen()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('ignores an answer that arrives after the screen closed', async () => {
-    let answer: (status: 'up') => void = () => {}
-    jest.mocked(getApiStatus).mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const errors = jest.spyOn(console, 'error')
+  it('says the service is available, in the language of the app', async () => {
+    await renderWithProviders(<ApiStatus />, {
+      locale: 'en',
+      state: { apiStatus: { status: 'online', checking: false } },
+    })
 
-    const { unmount } = await renderWithProviders(<ApiStatus />)
-    await unmount()
-    answer('up')
-    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    expect(screen.getByText('Service available')).toBeOnTheScreen()
+  })
 
-    expect(errors).not.toHaveBeenCalled()
+  it('lets the person try again when the service does not answer', async () => {
+    await renderWithProviders(<ApiStatus />, {
+      state: { apiStatus: { status: 'offline', checking: false } },
+    })
+    expect(screen.getByText('Servicio no disponible')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText('Servicio disponible')).toBeOnTheScreen()
+  })
+
+  it('says it is busy while trying again', async () => {
+    server.use(http.get('*/health', () => new Promise<Response>(() => {})))
+    await renderWithProviders(<ApiStatus />, {
+      state: { apiStatus: { status: 'offline', checking: false } },
+    })
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(screen.getByRole('button', { name: 'Reintentar, Comprobando el servicio…' })).toBeBusy()
+  })
+
+  it('announces when the service is lost and when it comes back', async () => {
+    const announcements = announce()
+    const { store } = await renderWithProviders(<ApiStatus />)
+
+    await act(() => store.dispatch(statusChecked('online')))
+    expect(announcements).not.toHaveBeenCalled()
+    await act(() => store.dispatch(statusChecked('offline')))
+    await act(() => store.dispatch(statusChecked('online')))
+
+    expect(announcements.mock.calls).toEqual([
+      ['Se perdió la conexión con el servicio'],
+      ['La conexión con el servicio volvió'],
+    ])
+  })
+
+  it('says nothing when it learns the service is down at the start', async () => {
+    const announcements = announce()
+    const { store } = await renderWithProviders(<ApiStatus />)
+
+    await act(() => store.dispatch(statusChecked('offline')))
+
+    expect(announcements).not.toHaveBeenCalled()
   })
 })

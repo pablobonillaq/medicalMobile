@@ -3,7 +3,6 @@ import { useColorScheme } from 'react-native'
 import { colors } from '@/theme/tokens'
 import { App } from './App'
 
-jest.mock('@/api/health', () => ({ getApiStatus: jest.fn(async () => 'up') }))
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
   default: jest.fn(() => 'light'),
