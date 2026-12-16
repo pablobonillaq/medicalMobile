@@ -8,7 +8,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 3 completadas (configuración base, sistema de diseño, idiomas, navegación y datos).
+> **Estado:** en desarrollo. Fases 1 a 3 completadas (configuración base, sistema de diseño, idiomas, navegación y datos). Fase 4 (autenticación) en curso: la API ya acepta el token Bearer de la app.
 
 ## Tecnologías
 

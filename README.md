@@ -8,7 +8,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data).
+> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data). Phase 4 (authentication) in progress: the API already accepts the app's Bearer token.
 
 ## Tech stack
 
