@@ -9,10 +9,15 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   default: jest.fn(() => 'light'),
 }))
 
-const themeHook = (initialPreference?: ThemePreference) =>
+const themeHook = (
+  initialPreference?: ThemePreference,
+  onPreferenceChange?: (preference: ThemePreference) => void,
+) =>
   renderHook(() => useTheme(), {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <ThemeProvider initialPreference={initialPreference}>{children}</ThemeProvider>
+      <ThemeProvider initialPreference={initialPreference} onPreferenceChange={onPreferenceChange}>
+        {children}
+      </ThemeProvider>
     ),
   })
 
@@ -36,6 +41,15 @@ describe('ThemeProvider', () => {
     await act(() => result.current.setPreference('dark'))
 
     expect(result.current).toMatchObject({ preference: 'dark', scheme: 'dark' })
+  })
+
+  it('passes each new choice on, to keep it', async () => {
+    const onPreferenceChange = jest.fn()
+    const { result } = await themeHook('light', onPreferenceChange)
+
+    await act(() => result.current.setPreference('system'))
+
+    expect(onPreferenceChange).toHaveBeenCalledWith('system')
   })
 
   it('is only available inside the provider', async () => {

@@ -5,3 +5,8 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
+
+// AsyncStorage keeps its data in memory, emptied after every test (jest.setup-after-env.ts)
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest'),
+)

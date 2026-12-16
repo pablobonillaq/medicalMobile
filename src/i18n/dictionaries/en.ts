@@ -1263,4 +1263,16 @@ export const en: Dictionary = {
     unavailableTitle: "We couldn't load the doctors",
     unavailable: 'The service is not responding right now. Try again in a few minutes.',
   },
+  // Only in the mobile app
+  mobile: {
+    tabs: {
+      home: 'Home',
+      settings: 'Settings',
+      position: '{label}, tab, {index} of {count}',
+    },
+    settings: {
+      title: 'Settings',
+      description: 'The theme and the language are saved on this phone.',
+    },
+  },
 }

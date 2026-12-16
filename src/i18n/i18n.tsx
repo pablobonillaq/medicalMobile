@@ -22,11 +22,27 @@ const I18nContext = createContext<I18n | null>(null)
 type I18nProviderProps = {
   children: ReactNode
   initialLocale?: Locale
+  // Called with each new language, to keep it (App saves it on the phone)
+  onLocaleChange?: (locale: Locale) => void
 }
 
-export function I18nProvider({ children, initialLocale = deviceLocale() }: I18nProviderProps) {
+export function I18nProvider({
+  children,
+  initialLocale = deviceLocale(),
+  onLocaleChange,
+}: I18nProviderProps) {
   const [locale, setLocale] = useState<Locale>(initialLocale)
-  const i18n = useMemo(() => ({ locale, setLocale, t: dictionaries[locale] }), [locale])
+  const i18n = useMemo(
+    () => ({
+      locale,
+      setLocale: (next: Locale) => {
+        setLocale(next)
+        onLocaleChange?.(next)
+      },
+      t: dictionaries[locale],
+    }),
+    [locale, onLocaleChange],
+  )
   return <I18nContext.Provider value={i18n}>{children}</I18nContext.Provider>
 }
 

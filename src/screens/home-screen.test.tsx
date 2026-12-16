@@ -1,5 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { colors } from '@/theme/tokens'
+import { screen } from '@testing-library/react-native'
 import { renderWithProviders } from '@/test/render'
 import { HomeScreen } from './home-screen'
 
@@ -14,24 +13,9 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Servicio disponible')).toBeOnTheScreen()
   })
 
-  it('changes the theme', async () => {
-    await renderWithProviders(<HomeScreen />, { state: online })
+  it('speaks the language chosen', async () => {
+    await renderWithProviders(<HomeScreen />, { state: online, locale: 'en' })
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'Oscuro' }))
-
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeChecked()
-    expect(screen.getByRole('header', { name: 'Clínica' })).toHaveStyle({
-      color: colors.dark.foreground,
-    })
-  })
-
-  it('changes the language, each one named in itself', async () => {
-    await renderWithProviders(<HomeScreen />, { state: online })
-
-    await fireEvent.press(screen.getByRole('radio', { name: 'English' }))
-
-    expect(screen.getByLabelText('Language')).toHaveProp('accessibilityRole', 'radiogroup')
-    expect(screen.getByRole('radio', { name: 'Español' })).not.toBeChecked()
     expect(screen.getByText('Service available')).toBeOnTheScreen()
   })
 })

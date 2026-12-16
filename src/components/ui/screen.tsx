@@ -4,12 +4,16 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/theme'
 import { space } from '@/theme/tokens'
 
-// A screen inside the safe area (notch, status and navigation bars) that scrolls when its content,
-// or a large system font, does not fit
+// A screen inside the safe area (notch, status bar and the sides of a phone held sideways) that
+// scrolls when its content, or a large system font, does not fit. The bottom is left to the tab
+// bar, which already keeps clear of the navigation bar
 export function Screen({ children }: { children: ReactNode }) {
   const { colors } = useTheme()
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
       <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
     </SafeAreaView>
   )

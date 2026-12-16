@@ -19,18 +19,32 @@ const ThemeContext = createContext<Theme | null>(null)
 type ThemeProviderProps = {
   children: ReactNode
   initialPreference?: ThemePreference
+  // Called with each new choice, to keep it (App saves it on the phone)
+  onPreferenceChange?: (preference: ThemePreference) => void
 }
 
 // The colors of the app. "system" follows the phone, also when it changes while the app is open
-export function ThemeProvider({ children, initialPreference = 'system' }: ThemeProviderProps) {
+export function ThemeProvider({
+  children,
+  initialPreference = 'system',
+  onPreferenceChange,
+}: ThemeProviderProps) {
   const system = useColorScheme()
   const [preference, setPreference] = useState<ThemePreference>(initialPreference)
   const scheme: ColorScheme =
     preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference
 
   const theme = useMemo(
-    () => ({ preference, setPreference, scheme, colors: colors[scheme] }),
-    [preference, scheme],
+    () => ({
+      preference,
+      setPreference: (next: ThemePreference) => {
+        setPreference(next)
+        onPreferenceChange?.(next)
+      },
+      scheme,
+      colors: colors[scheme],
+    }),
+    [preference, scheme, onPreferenceChange],
   )
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
 }

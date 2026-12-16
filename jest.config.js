@@ -13,7 +13,7 @@ module.exports = {
   // node_modules is not compiled, except React Native, its libraries and packages published as ES
   // modules: React Native's "react-native" export condition picks those builds (Redux, Immer)
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|react-native-[^/]+|@react-navigation|until-async|immer|@reduxjs|reselect|redux|redux-thunk|react-redux|redux-saga|@redux-saga)/)(?!.*\\.mjs$)',
+    'node_modules/(?!(react-native|@react-native|react-native-[^/]+|@react-navigation|@react-native-async-storage|until-async|immer|@reduxjs|reselect|redux|redux-thunk|react-redux|redux-saga|@redux-saga)/)(?!.*\\.mjs$)',
   ],
   // msw/node is for Node.js only, so its package hides it from React Native: the tests, which run
   // in Node.js, load it by its path

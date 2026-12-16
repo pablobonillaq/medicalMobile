@@ -1267,6 +1267,19 @@ export const es = {
     unavailableTitle: 'No pudimos cargar los médicos',
     unavailable: 'El servicio no responde en este momento. Intenta de nuevo en unos minutos.',
   },
+  // Only in the mobile app
+  mobile: {
+    tabs: {
+      home: 'Inicio',
+      settings: 'Ajustes',
+      // What VoiceOver says of each tab: "Inicio, pestaña 1 de 2"
+      position: '{label}, pestaña {index} de {count}',
+    },
+    settings: {
+      title: 'Ajustes',
+      description: 'El tema y el idioma se guardan en este teléfono.',
+    },
+  },
 }
 
 export type Dictionary = typeof es

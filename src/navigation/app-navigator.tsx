@@ -1,0 +1,80 @@
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type Theme as NavigationTheme,
+} from '@react-navigation/native'
+import { Platform } from 'react-native'
+import { HomeScreen } from '@/screens/home-screen'
+import { SettingsScreen } from '@/screens/settings-screen'
+import { useI18n } from '@/i18n/i18n'
+import { useTheme } from '@/theme/theme'
+import type { Colors, ColorScheme } from '@/theme/tokens'
+
+// The screens of the tab bar, and the parameters each one takes
+export type TabParamList = {
+  Home: undefined
+  Settings: undefined
+}
+
+const Tab = createBottomTabNavigator<TabParamList>()
+
+// The tab bar and the screens around them in the colors of the theme (React Navigation has its own
+// light and dark ones). The fonts stay the platform's, as React Navigation's themes have them
+export const navigationTheme = (scheme: ColorScheme, colors: Colors): NavigationTheme => {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme
+  return {
+    ...base,
+    colors: {
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.foreground,
+      border: colors.border,
+      notification: colors.danger,
+    },
+  }
+}
+
+// The app's navigation: a tab bar with the home screen and the settings. Each screen shows its own
+// title, so the tabs have no header
+export function AppNavigator() {
+  const { t } = useI18n()
+  const { scheme, colors } = useTheme()
+
+  // On iOS React Navigation would name each tab for VoiceOver in English ("Inicio, tab, 1 of 2"):
+  // here it is named in the app's language. On Android TalkBack says it itself, from the tab role
+  const tab = (label: string, index: number) => ({
+    title: label,
+    tabBarAccessibilityLabel: Platform.select({
+      ios: t.mobile.tabs.position
+        .replace('{label}', label)
+        .replace('{index}', String(index))
+        .replace('{count}', '2'),
+    }),
+  })
+
+  return (
+    <NavigationContainer theme={navigationTheme(scheme, colors)}>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          // The color of secondary text: it keeps the contrast of the labels at 4.5:1 or more
+          tabBarInactiveTintColor: colors.mutedForeground,
+          // Labels only, until the app has icons
+          tabBarIconStyle: { display: 'none' },
+          tabBarLabelStyle: { fontSize: 14 },
+        }}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} options={tab(t.mobile.tabs.home, 1)} />
+        <Tab.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={tab(t.mobile.tabs.settings, 2)}
+        />
+      </Tab.Navigator>
+    </NavigationContainer>
+  )
+}

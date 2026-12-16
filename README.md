@@ -8,12 +8,14 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 and 2 completed (base setup, design system and languages). Phase 3 (navigation and data) in progress: the data layer is done.
+> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data).
 
 ## Tech stack
 
 - **Framework:** React Native 0.89 (CLI, New Architecture) with React 19 and TypeScript (strict)
+- **Navigation:** React Navigation (bottom tabs) with react-native-screens
 - **State:** Redux Toolkit (slices, thunks) and redux-saga for long-running flows, as in Medical Web
+- **Preferences:** AsyncStorage, for the chosen theme and language
 - **Tests:** Jest with React Native Testing Library and MSW, 100% coverage
 - **Component library:** documented in Storybook (React Native for Web), with accessibility checks (axe)
 - **Code quality:** ESLint (`@react-native/eslint-config`) and Prettier, with the same style as Medical Web, and SonarQube Cloud
@@ -96,6 +98,14 @@ npm run storybook   # http://localhost:6006
 
 As in Medical Web, a Redux Toolkit store holds what the screens share, with thunks for a request and its answer and sagas for long-running flows. `src/api/client.ts` has the same exports as Medical Web's client, so its slices work here unchanged; the difference is that the app calls the API at its own address instead of through `/api`. A saga checks the API every minute, and sooner after a failure; it pauses while the app is in the background, which saves battery and data. Losing and recovering the connection is announced to screen readers.
 
+## Navigation
+
+A tab bar at the bottom with **Home** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 2"); on Android, TalkBack says it from the tab role.
+
+## Settings
+
+The theme and the language are chosen in **Settings** and saved on the phone with AsyncStorage (`src/preferences`), so the app opens as it was left. At launch, the app reads what was saved before showing the first screen; a value it no longer knows is ignored, and if the storage fails it opens with the phone's theme and language, as the first time. AsyncStorage is not encrypted: only preferences go there, never the session, which will go to the Keychain or the Keystore.
+
 ## Design system
 
 The colors are Medical Web's tokens, with the same names and values (`src/theme/tokens.ts`), in a light and a dark theme: the phone's, or the one chosen in the app. Every text color passes 4.5:1 contrast and every border 3:1, in both themes (`tokens.test.ts`). The components in `src/components/ui` take their colors from the theme, never raw values:
@@ -106,7 +116,7 @@ The colors are Medical Web's tokens, with the same names and values (`src/theme/
 
 ## Languages
 
-Spanish and English, with the same texts as Medical Web (`src/i18n/dictionaries`, copied from it). The app opens in the phone's language when it is one of them, and in Spanish otherwise. Each language is named in itself, so anyone finds theirs.
+Spanish and English, with the same texts as Medical Web (`src/i18n/dictionaries`, copied from it); the ones only the app uses are in its `mobile` section. The first time, the app opens in the phone's language when it is one of them, and in Spanish otherwise; after that, in the one chosen in Settings. Each language is named in itself, so anyone finds theirs.
 
 ## Code shared with Medical Web
 
@@ -126,7 +136,7 @@ src/
 ├── api/
 │   └── client.ts          # apiRequest() and ApiError: JSON requests to the API (the exports of Medical Web's client)
 ├── app/
-│   └── App.tsx            # root of the app: safe area, theme, language and status bar
+│   └── App.tsx            # root of the app: store, safe area, saved theme and language, status bar and navigation
 ├── components/
 │   ├── api-status.tsx     # says whether the service is available, with a button to try again
 │   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group
@@ -137,8 +147,13 @@ src/
 │   ├── dictionaries/      # the texts in Spanish and English (copied from Medical Web)
 │   ├── i18n.tsx           # I18nProvider and useI18n(): the language in use and its texts
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
+├── navigation/
+│   └── app-navigator.tsx  # the tab bar (Home, Settings) in the theme's colors
+├── preferences/
+│   └── preferences.ts     # the chosen theme and language, saved on the phone (AsyncStorage)
 ├── screens/
-│   └── home-screen.tsx    # the clinic, the service status, and the theme and language
+│   ├── home-screen.tsx    # the clinic and the service status
+│   └── settings-screen.tsx # the theme and the language
 ├── store/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
@@ -151,8 +166,8 @@ src/
     ├── theme.tsx          # ThemeProvider and useTheme(): the phone's theme or the chosen one
     └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
 index.js                   # registers the app with React Native
-jest.setup.js              # mocks for what only exists on a phone (safe area insets)
-jest.setup-after-env.ts    # starts the fake API (MSW) for every test
+jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage)
+jest.setup-after-env.ts    # starts the fake API (MSW) and empties what was saved after every test
 mocks/                     # the fake API's answers (MSW), shaped like the real API
 sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage report
 ```
@@ -161,7 +176,7 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 
 1. ~~Base setup: TypeScript, `@/` alias, ESLint, Prettier, Jest with 100% coverage, CI and connection to the API~~ ✅
 2. ~~Design system and languages: tokens from Medical Web, light and dark themes, accessible base components, Spanish and English~~ ✅
-3. Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests
+3. ~~Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests, saved settings~~ ✅
 4. Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry
 5. Public catalog: services and doctors
 6. Patient area: profile, booking, my appointments, access log

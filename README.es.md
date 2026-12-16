@@ -8,12 +8,14 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 y 2 completadas (configuración base, sistema de diseño e idiomas). Fase 3 (navegación y datos) en curso: la capa de datos está lista.
+> **Estado:** en desarrollo. Fases 1 a 3 completadas (configuración base, sistema de diseño, idiomas, navegación y datos).
 
 ## Tecnologías
 
 - **Framework:** React Native 0.89 (CLI, Nueva Arquitectura) con React 19 y TypeScript (estricto)
+- **Navegación:** React Navigation (pestañas inferiores) con react-native-screens
 - **Estado:** Redux Toolkit (slices, thunks) y redux-saga para los flujos de larga duración, como en Medical Web
+- **Preferencias:** AsyncStorage, para el tema y el idioma elegidos
 - **Pruebas:** Jest con React Native Testing Library y MSW, cobertura del 100%
 - **Librería de componentes:** documentada en Storybook (React Native for Web), con revisiones de accesibilidad (axe)
 - **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web, y SonarQube Cloud
@@ -96,6 +98,14 @@ npm run storybook   # http://localhost:6006
 
 Como en Medical Web, un store de Redux Toolkit guarda lo que comparten las pantallas, con thunks para una petición y su respuesta y sagas para los flujos de larga duración. `src/api/client.ts` tiene las mismas exportaciones que el cliente de Medical Web, así que sus slices funcionan aquí sin cambios; la diferencia es que la app llama a la API en su propia dirección en lugar de pasar por `/api`. Una saga revisa la API cada minuto, y antes después de una falla; se pausa mientras la app está en segundo plano, lo que ahorra batería y datos. Perder y recuperar la conexión se anuncia a los lectores de pantalla.
 
+## Navegación
+
+Una barra de pestañas abajo con **Inicio** y **Ajustes** (`src/navigation/app-navigator.tsx`), en los colores del tema: React Navigation recibe los tokens de la app en lugar de sus temas propios. Cada pantalla muestra su propio título, así que las pestañas no tienen encabezado. VoiceOver nombra cada pestaña en el idioma de la app ("Inicio, pestaña 1 de 2"); en Android, TalkBack lo dice a partir del rol de pestaña.
+
+## Ajustes
+
+El tema y el idioma se eligen en **Ajustes** y se guardan en el teléfono con AsyncStorage (`src/preferences`), así que la app abre como se dejó. Al iniciar, la app lee lo guardado antes de mostrar la primera pantalla; un valor que ya no conoce se ignora, y si el almacenamiento falla abre con el tema y el idioma del teléfono, como la primera vez. AsyncStorage no está cifrado: ahí solo van preferencias, nunca la sesión, que irá en el Keychain o el Keystore.
+
 ## Sistema de diseño
 
 Los colores son los tokens de Medical Web, con los mismos nombres y valores (`src/theme/tokens.ts`), en un tema claro y uno oscuro: el del teléfono o el que se elija en la app. Cada color de texto pasa un contraste de 4.5:1 y cada borde 3:1, en los dos temas (`tokens.test.ts`). Los componentes de `src/components/ui` toman sus colores del tema, nunca valores sueltos:
@@ -106,7 +116,7 @@ Los colores son los tokens de Medical Web, con los mismos nombres y valores (`sr
 
 ## Idiomas
 
-Español e inglés, con los mismos textos que Medical Web (`src/i18n/dictionaries`, copiados de ahí). La app abre en el idioma del teléfono cuando es uno de ellos, y en español si no. Cada idioma se nombra en sí mismo, para que cualquiera encuentre el suyo.
+Español e inglés, con los mismos textos que Medical Web (`src/i18n/dictionaries`, copiados de ahí); los que solo usa la app están en su sección `mobile`. La primera vez, la app abre en el idioma del teléfono cuando es uno de ellos, y en español si no; después, en el que se eligió en Ajustes. Cada idioma se nombra en sí mismo, para que cualquiera encuentre el suyo.
 
 ## Código compartido con Medical Web
 
@@ -126,7 +136,7 @@ src/
 ├── api/
 │   └── client.ts          # apiRequest() y ApiError: peticiones JSON a la API (las exportaciones del cliente de Medical Web)
 ├── app/
-│   └── App.tsx            # raíz de la app: área segura, tema, idioma y barra de estado
+│   └── App.tsx            # raíz de la app: store, área segura, tema e idioma guardados, barra de estado y navegación
 ├── components/
 │   ├── api-status.tsx     # dice si el servicio está disponible, con un botón para reintentar
 │   └── ui/                # componentes base accesibles: texto, botón, campo de texto, aviso, insignia, tarjeta, pantalla, grupo de opciones
@@ -137,8 +147,13 @@ src/
 │   ├── dictionaries/      # los textos en español e inglés (copiados de Medical Web)
 │   ├── i18n.tsx           # I18nProvider y useI18n(): el idioma en uso y sus textos
 │   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
+├── navigation/
+│   └── app-navigator.tsx  # la barra de pestañas (Inicio, Ajustes) en los colores del tema
+├── preferences/
+│   └── preferences.ts     # el tema y el idioma elegidos, guardados en el teléfono (AsyncStorage)
 ├── screens/
-│   └── home-screen.tsx    # la clínica, el estado del servicio, y el tema y el idioma
+│   ├── home-screen.tsx    # la clínica y el estado del servicio
+│   └── settings-screen.tsx # el tema y el idioma
 ├── store/
 │   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
 │   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
@@ -151,8 +166,8 @@ src/
     ├── theme.tsx          # ThemeProvider y useTheme(): el tema del teléfono o el elegido
     └── tokens.ts          # colores (los de Medical Web), espacios, radios y el tamaño táctil mínimo
 index.js                   # registra la app en React Native
-jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura)
-jest.setup-after-env.ts    # inicia la API falsa (MSW) para cada prueba
+jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura, AsyncStorage)
+jest.setup-after-env.ts    # inicia la API falsa (MSW) y vacía lo guardado después de cada prueba
 mocks/                     # las respuestas de la API falsa (MSW), con la forma de la API real
 sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de cobertura
 ```
@@ -161,7 +176,7 @@ sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de c
 
 1. ~~Configuración base: TypeScript, alias `@/`, ESLint, Prettier, Jest con 100% de cobertura, CI y conexión a la API~~ ✅
 2. ~~Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés~~ ✅
-3. Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas
+3. ~~Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas, ajustes guardados~~ ✅
 4. Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración
 5. Catálogo público: servicios y médicos
 6. Área del paciente: perfil, agendar, mis citas, registro de accesos
