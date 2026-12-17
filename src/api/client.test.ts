@@ -1,6 +1,6 @@
 import { server } from '@mocks/node'
 import { http, HttpResponse } from 'msw'
-import { ApiError, apiRequest } from './client'
+import { ApiError, apiRequest, setSessionToken } from './client'
 
 // Catches the ApiError a request throws, to check its fields
 const failure = (request: Promise<unknown>) =>
@@ -24,6 +24,23 @@ describe('apiRequest', () => {
     await expect(apiRequest('/services')).resolves.toEqual([{ id: 1, name: 'Consulta general' }])
     expect(seen?.url).toBe('http://localhost:3000/services')
     expect(seen?.headers.get('accept')).toBe('application/json')
+  })
+
+  it('sends the session as a Bearer token while signed in, and nothing after', async () => {
+    const seen: (string | null)[] = []
+    server.use(
+      http.get('*/auth/me', ({ request }) => {
+        seen.push(request.headers.get('authorization'))
+        return HttpResponse.json({})
+      }),
+    )
+
+    setSessionToken('header.payload.signature')
+    await apiRequest('/auth/me')
+    setSessionToken(null)
+    await apiRequest('/auth/me')
+
+    expect(seen).toEqual(['Bearer header.payload.signature', null])
   })
 
   it('sends the body as JSON and keeps the headers it gets', async () => {

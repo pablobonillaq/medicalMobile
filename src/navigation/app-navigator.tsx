@@ -5,9 +5,13 @@ import {
   NavigationContainer,
   type Theme as NavigationTheme,
 } from '@react-navigation/native'
+import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { HomeScreen } from '@/screens/home-screen'
 import { SettingsScreen } from '@/screens/settings-screen'
+import { useAppDispatch } from '@/store/hooks'
+import { restoreSession } from '@/store/session-slice'
+import { AccountNavigator } from './account-navigator'
 import { useI18n } from '@/i18n/i18n'
 import { useTheme } from '@/theme/theme'
 import type { Colors, ColorScheme } from '@/theme/tokens'
@@ -15,8 +19,11 @@ import type { Colors, ColorScheme } from '@/theme/tokens'
 // The screens of the tab bar, and the parameters each one takes
 export type TabParamList = {
   Home: undefined
+  AccountTab: undefined
   Settings: undefined
 }
+
+const TAB_COUNT = 3
 
 const Tab = createBottomTabNavigator<TabParamList>()
 
@@ -37,13 +44,18 @@ export const navigationTheme = (scheme: ColorScheme, colors: Colors): Navigation
   }
 }
 
-// The app's navigation: a tab bar with the home screen and the settings. Each screen shows its own
-// title, so the tabs have no header
+// The app's navigation: a tab bar with the home screen, the account and the settings. Each screen
+// shows its own title, so the tabs have no header. At launch it reads the saved session
 export function AppNavigator() {
   const { t } = useI18n()
   const { scheme, colors } = useTheme()
+  const dispatch = useAppDispatch()
 
-  // On iOS React Navigation would name each tab for VoiceOver in English ("Inicio, tab, 1 of 2"):
+  useEffect(() => {
+    dispatch(restoreSession())
+  }, [dispatch])
+
+  // On iOS React Navigation would name each tab for VoiceOver in English ("Inicio, tab, 1 of 3"):
   // here it is named in the app's language. On Android TalkBack says it itself, from the tab role
   const tab = (label: string, index: number) => ({
     title: label,
@@ -51,7 +63,7 @@ export function AppNavigator() {
       ios: t.mobile.tabs.position
         .replace('{label}', label)
         .replace('{index}', String(index))
-        .replace('{count}', '2'),
+        .replace('{count}', String(TAB_COUNT)),
     }),
   })
 
@@ -70,9 +82,14 @@ export function AppNavigator() {
       >
         <Tab.Screen name="Home" component={HomeScreen} options={tab(t.mobile.tabs.home, 1)} />
         <Tab.Screen
+          name="AccountTab"
+          component={AccountNavigator}
+          options={tab(t.mobile.tabs.account, 2)}
+        />
+        <Tab.Screen
           name="Settings"
           component={SettingsScreen}
-          options={tab(t.mobile.tabs.settings, 2)}
+          options={tab(t.mobile.tabs.settings, 3)}
         />
       </Tab.Navigator>
     </NavigationContainer>

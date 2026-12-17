@@ -50,7 +50,7 @@ describe('App', () => {
 
   it('keeps what is chosen in Settings for the next launch', async () => {
     await render(<App />)
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ajustes, pestaña 2 de 2' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ajustes, pestaña 3 de 3' }))
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Oscuro' }))
     await fireEvent.press(screen.getByRole('radio', { name: 'English' }))

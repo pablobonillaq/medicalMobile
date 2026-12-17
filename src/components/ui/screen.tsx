@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, KeyboardAvoidingView } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/theme'
 import { space } from '@/theme/tokens'
@@ -14,7 +14,14 @@ export function Screen({ children }: { children: ReactNode }) {
       edges={['top', 'left', 'right']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      {/* The keyboard pushes the content up instead of covering the field being typed in (the app
+          is drawn edge to edge, so Android does not resize it), and a tap on a button works
+          while it is open */}
+      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }

@@ -10,20 +10,21 @@ describe('AppNavigator', () => {
   it('opens on the home screen, and goes to the settings from the tab bar', async () => {
     await renderWithProviders(<AppNavigator />, { state: online })
 
-    expect(screen.getByRole('button', { name: 'Inicio, pestaña 1 de 2' })).toBeSelected()
+    expect(screen.getByRole('button', { name: 'Inicio, pestaña 1 de 3' })).toBeSelected()
     expect(screen.getByRole('header', { name: 'Clínica' })).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes, pestaña 2 de 2' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes, pestaña 3 de 3' }))
 
-    expect(screen.getByRole('button', { name: 'Ajustes, pestaña 2 de 2' })).toBeSelected()
+    expect(screen.getByRole('button', { name: 'Ajustes, pestaña 3 de 3' })).toBeSelected()
     expect(screen.getByRole('header', { name: 'Ajustes' })).toBeOnTheScreen()
   })
 
   it('names the tabs in the language chosen', async () => {
     await renderWithProviders(<AppNavigator />, { state: online, locale: 'en' })
 
-    expect(screen.getByRole('button', { name: 'Home, tab, 1 of 2' })).toBeOnTheScreen()
-    expect(screen.getByRole('button', { name: 'Settings, tab, 2 of 2' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Home, tab, 1 of 3' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Settings, tab, 3 of 3' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Account, tab, 2 of 3' })).toBeOnTheScreen()
   })
 })
 

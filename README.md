@@ -8,13 +8,15 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data). Phase 4 (authentication) in progress: the API already accepts the app's Bearer token.
+> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data). Phase 4 (authentication) in progress: signing in and signing up are done.
 
 ## Tech stack
 
 - **Framework:** React Native 0.89 (CLI, New Architecture) with React 19 and TypeScript (strict)
 - **Navigation:** React Navigation (bottom tabs) with react-native-screens
 - **State:** Redux Toolkit (slices, thunks) and redux-saga for long-running flows, as in Medical Web
+- **Session:** the API's Bearer token in the Keychain (iOS) or the Keystore (Android), with react-native-keychain
+- **Validation:** Zod, with Medical Web's schemas
 - **Preferences:** AsyncStorage, for the chosen theme and language
 - **Tests:** Jest with React Native Testing Library and MSW, 100% coverage
 - **Component library:** documented in Storybook (React Native for Web), with accessibility checks (axe)
@@ -96,15 +98,23 @@ npm run storybook   # http://localhost:6006
 
 ## Data
 
-As in Medical Web, a Redux Toolkit store holds what the screens share, with thunks for a request and its answer and sagas for long-running flows. `src/api/client.ts` has the same exports as Medical Web's client, so its slices work here unchanged; the difference is that the app calls the API at its own address instead of through `/api`. A saga checks the API every minute, and sooner after a failure; it pauses while the app is in the background, which saves battery and data. Losing and recovering the connection is announced to screen readers.
+As in Medical Web, a Redux Toolkit store holds what the screens share, with thunks for a request and its answer and sagas for long-running flows. `src/api/client.ts` has the same exports as Medical Web's client, so its slices work here unchanged; the differences are that the app calls the API at its own address instead of through `/api`, and that it sends its session as a Bearer token instead of a cookie. A saga checks the API every minute, and sooner after a failure; it pauses while the app is in the background, which saves battery and data. Losing and recovering the connection is announced to screen readers.
 
 ## Navigation
 
-A tab bar at the bottom with **Home** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 2"); on Android, TalkBack says it from the tab role.
+A tab bar at the bottom with **Home**, **Account** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session.
 
 ## Settings
 
-The theme and the language are chosen in **Settings** and saved on the phone with AsyncStorage (`src/preferences`), so the app opens as it was left. At launch, the app reads what was saved before showing the first screen; a value it no longer knows is ignored, and if the storage fails it opens with the phone's theme and language, as the first time. AsyncStorage is not encrypted: only preferences go there, never the session, which will go to the Keychain or the Keystore.
+The theme and the language are chosen in **Settings** and saved on the phone with AsyncStorage (`src/preferences`), so the app opens as it was left. At launch, the app reads what was saved before showing the first screen; a value it no longer knows is ignored, and if the storage fails it opens with the phone's theme and language, as the first time. AsyncStorage is not encrypted: only preferences go there, never the session, which goes to the Keychain or the Keystore.
+
+## Session
+
+The app signs in with the API's `POST /auth/token`, which returns the token in the body instead of a cookie. The token is kept with react-native-keychain (`src/auth/session-storage.ts`): in the Keychain on iOS and, on Android, encrypted with a key of the Keystore; it can only be read while the phone is unlocked and never goes to a backup or another phone. The Redux store only knows who is signed in and until when; the API client holds the token and sends it as `Authorization: Bearer` with every request.
+
+- **When the app opens:** it reads the saved session. If it already expired it is deleted; otherwise `GET /auth/me` confirms it is still valid and brings the account as it is now. A `401` (invalid session or disabled account) ends it; without a network, the app goes on with the saved one and the next request checks it.
+- **Signing in and creating an account:** the forms use Medical Web's Zod schemas (`src/auth`, copied from it), so they check the data with the same rules as the API before sending, and the first field with an error gets the focus. After creating the account the app signs in with it; if that fails, it goes to signing in with a notice.
+- **Signing out:** deletes the token from the phone. The API cannot revoke a JWT before it expires (1 hour), but no request sends it again.
 
 ## Design system
 
@@ -134,12 +144,17 @@ android/                   # the Android project (Gradle)
 ios/                       # the iOS project (Xcode, CocoaPods)
 src/
 ├── api/
-│   └── client.ts          # apiRequest() and ApiError: JSON requests to the API (the exports of Medical Web's client)
+│   └── client.ts          # apiRequest() and ApiError: JSON requests to the API, with the session token
 ├── app/
 │   └── App.tsx            # root of the app: store, safe area, saved theme and language, status bar and navigation
+├── auth/
+│   ├── login-schema.ts    # the sign-in rules (copied from Medical Web)
+│   ├── register-schema.ts # the sign-up rules, the same as the API's (copied from Medical Web)
+│   ├── session-storage.ts # the session in the Keychain or the Keystore
+│   └── types.ts           # the user and the session (copied from Medical Web)
 ├── components/
 │   ├── api-status.tsx     # says whether the service is available, with a button to try again
-│   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group
+│   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group, switch
 ├── config/
 │   └── env.ts             # where the app finds the API
 ├── i18n/
@@ -148,16 +163,21 @@ src/
 │   ├── i18n.tsx           # I18nProvider and useI18n(): the language in use and its texts
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
 ├── navigation/
-│   └── app-navigator.tsx  # the tab bar (Home, Settings) in the theme's colors
+│   ├── account-navigator.tsx # the Account tab: signing in and creating an account, or the account
+│   └── app-navigator.tsx  # the tab bar (Home, Account, Settings) in the theme's colors
 ├── preferences/
 │   └── preferences.ts     # the chosen theme and language, saved on the phone (AsyncStorage)
 ├── screens/
+│   ├── account-screen.tsx # who is signed in, and signing out
 │   ├── home-screen.tsx    # the clinic and the service status
-│   └── settings-screen.tsx # the theme and the language
+│   ├── register-screen.tsx # creating a patient account
+│   ├── settings-screen.tsx # the theme and the language
+│   └── sign-in-screen.tsx # signing in
 ├── store/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
+│   ├── session-slice.ts   # starting, restoring and ending the session, and signing up (adapted from Medical Web)
 │   ├── store.ts           # makeStore(): the slices and the sagas
 │   └── store-provider.tsx # one store for the life of the app, which starts and stops its sagas
 ├── test/
@@ -166,7 +186,7 @@ src/
     ├── theme.tsx          # ThemeProvider and useTheme(): the phone's theme or the chosen one
     └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
 index.js                   # registers the app with React Native
-jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage)
+jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain)
 jest.setup-after-env.ts    # starts the fake API (MSW) and empties what was saved after every test
 mocks/                     # the fake API's answers (MSW), shaped like the real API
 sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage report

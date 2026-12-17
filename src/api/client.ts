@@ -1,7 +1,8 @@
 import { API_URL } from '@/config/env'
 
 // The client of medical-web (src/api/client.ts), with the same exports so its slices work here
-// unchanged. The difference: the app calls the API at its own address, not through /api
+// unchanged. The differences: the app calls the API at its own address, not through /api, and
+// it sends its session as a Bearer token instead of a cookie
 
 // The body of an error from the Express API: { error: 'Invalid request data', details: {...} }
 type ApiErrorBody = {
@@ -22,6 +23,14 @@ export class ApiError extends Error {
   }
 }
 
+// The session token, sent as "Authorization: Bearer <token>" with every request. Set when signing
+// in and at launch, from the Keychain (store/session-slice.ts); null when signed out
+let sessionToken: string | null = null
+
+export const setSessionToken = (token: string | null) => {
+  sessionToken = token
+}
+
 type RequestOptions = Omit<RequestInit, 'body'> & {
   // Sent as JSON; a FormData (a file upload) goes as multipart/form-data
   body?: unknown
@@ -32,6 +41,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const { body, ...init } = options
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
+  if (sessionToken) headers.set('Authorization', `Bearer ${sessionToken}`)
   // fetch sets the multipart Content-Type itself, with the boundary between the parts
   const form = body instanceof FormData
   if (body !== undefined && !form) headers.set('Content-Type', 'application/json')

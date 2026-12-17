@@ -1271,13 +1271,21 @@ export const es = {
   mobile: {
     tabs: {
       home: 'Inicio',
+      account: 'Cuenta',
       settings: 'Ajustes',
-      // What VoiceOver says of each tab: "Inicio, pestaña 1 de 2"
+      // What VoiceOver says of each tab: "Inicio, pestaña 1 de 3"
       position: '{label}, pestaña {index} de {count}',
     },
     settings: {
       title: 'Ajustes',
       description: 'El tema y el idioma se guardan en este teléfono.',
+    },
+    account: {
+      restoring: 'Revisando tu sesión…',
+    },
+    register: {
+      birthDateHint: 'Año, mes y día, por ejemplo 1990-05-21.',
+      created: 'Tu cuenta quedó creada. Inicia sesión con tu correo y tu contraseña.',
     },
   },
 }

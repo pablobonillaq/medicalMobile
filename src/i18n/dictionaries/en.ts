@@ -1267,12 +1267,20 @@ export const en: Dictionary = {
   mobile: {
     tabs: {
       home: 'Home',
+      account: 'Account',
       settings: 'Settings',
       position: '{label}, tab, {index} of {count}',
     },
     settings: {
       title: 'Settings',
       description: 'The theme and the language are saved on this phone.',
+    },
+    account: {
+      restoring: 'Checking your session…',
+    },
+    register: {
+      birthDateHint: 'Year, month and day, for example 1990-05-21.',
+      created: 'Your account was created. Sign in with your email and password.',
     },
   },
 }

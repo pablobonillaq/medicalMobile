@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
+import { useState, type Ref } from 'react'
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native'
 import { useTheme } from '@/theme/theme'
 import { MIN_TOUCH_SIZE, radius, space } from '@/theme/tokens'
 import { AppText } from './app-text'
@@ -8,12 +14,14 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string
   hint?: string
   error?: string
+  // To move the focus to the box, e.g. to the first field with an error
+  ref?: Ref<TextInputInstance>
 }
 
 // A labeled text box. Screen readers hear the label as its name and the error (first) and the
 // hint as its description; the error is also announced when it appears. The border is the
 // input color, 3:1 on the background, and the danger color when there is an error
-export function TextField({ label, hint, error, onFocus, onBlur, ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, ref, onFocus, onBlur, ...props }: TextFieldProps) {
   const { colors } = useTheme()
   const [focused, setFocused] = useState(false)
   const description = [error && `Error: ${error}`, hint].filter(Boolean).join(' ')
@@ -24,6 +32,7 @@ export function TextField({ label, hint, error, onFocus, onBlur, ...props }: Tex
         {label}
       </AppText>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityHint={description || undefined}
         placeholderTextColor={colors.mutedForeground}
