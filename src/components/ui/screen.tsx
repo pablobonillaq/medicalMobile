@@ -7,7 +7,8 @@ import { space } from '@/theme/tokens'
 // A screen inside the safe area (notch, status bar and the sides of a phone held sideways) that
 // scrolls when its content, or a large system font, does not fit. The bottom is left to the tab
 // bar, which already keeps clear of the navigation bar
-export function Screen({ children }: { children: ReactNode }) {
+// testID: for the end-to-end tests (e2e/)
+export function Screen({ children, testID }: { children: ReactNode; testID?: string }) {
   const { colors } = useTheme()
   return (
     <SafeAreaView
@@ -18,7 +19,11 @@ export function Screen({ children }: { children: ReactNode }) {
           is drawn edge to edge, so Android does not resize it), and a tap on a button works
           while it is open */}
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          testID={testID}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

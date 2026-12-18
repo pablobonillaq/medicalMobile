@@ -2,3 +2,4 @@ coverage/
 android/app/build/
 ios/Pods/
 storybook-static/
+artifacts/

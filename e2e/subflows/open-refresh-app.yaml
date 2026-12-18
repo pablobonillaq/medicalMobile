@@ -1,0 +1,14 @@
+# The app as just installed (nothing saved: no session, no theme or language chosen), in Spanish
+# whatever the phone's language. Each language is named in itself, so "Español" is found in both
+appId: com.medicalmobile
+---
+- launchApp:
+    clearState: true
+# The debug build loads its JavaScript from Metro: slower the first time
+- extendedWaitUntil:
+    visible:
+      id: tab-settings
+    timeout: 60000
+- tapOn:
+    id: tab-settings
+- tapOn: Español

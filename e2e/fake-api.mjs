@@ -1,0 +1,103 @@
+// A stand-in for the Express API in the end-to-end tests (Maestro, e2e/), as in medical-web
+// (scripts/fake-api.mjs): it answers only what the app asks for today, shaped like the real API;
+// anything else is 404. The accounts are fictitious, like the ones in medical-api/requests.http
+import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
+
+const PORT = 3000
+const TOKEN_TTL_MS = 60 * 60 * 1000
+
+// Every account by its email. The patient of the tests signs in with this password
+const accounts = new Map([
+  [
+    'paciente@test.com',
+    {
+      user: { id: randomUUID(), email: 'paciente@test.com', role: 'patient', active: true },
+      password: '12345678',
+    },
+  ],
+])
+
+// The email of each session token. The tokens are not JWTs: the app never reads them
+const sessions = new Map()
+
+const answer = (status, body, headers = {}) => ({ status, body, headers })
+
+const sessionUser = (request) => {
+  const [, token] = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '') ?? []
+  return accounts.get(sessions.get(token))?.user
+}
+
+const routes = {
+  'GET /health': () =>
+    answer(200, {
+      status: 'ok',
+      database: 'up',
+      uptime: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    }),
+
+  // The mobile app's sign-in: the token in the body, not to be cached
+  'POST /auth/token': (_request, { email, password }) => {
+    const account = accounts.get(email)
+    if (!account || account.password !== password) {
+      return answer(401, { error: 'Invalid email or password' })
+    }
+    const token = randomUUID()
+    sessions.set(token, email)
+    const expiresAt = new Date(Date.now() + TOKEN_TTL_MS).toISOString()
+    return answer(200, { user: account.user, token, expiresAt }, { 'Cache-Control': 'no-store' })
+  },
+
+  'GET /auth/me': (request) => {
+    const user = sessionUser(request)
+    return user ? answer(200, { user }) : answer(401, { error: 'Invalid or expired session' })
+  },
+
+  // A patient account. The form already checked the fields; only the email must be new
+  'POST /auth/register': (_request, { email, password, firstName, lastName, phone } = {}) => {
+    if (!email || !password || !firstName || !lastName) {
+      return answer(400, { error: 'Invalid request data' })
+    }
+    if (accounts.has(email)) return answer(409, { error: 'Email is already registered' })
+    const user = { id: randomUUID(), email, role: 'patient', active: true }
+    accounts.set(email, { user, password })
+    return answer(201, { patient: { id: randomUUID(), firstName, lastName, phone, email } })
+  },
+}
+
+const readJson = async (request) => {
+  let text = ''
+  for await (const chunk of request) text += chunk
+  try {
+    return text ? JSON.parse(text) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const server = createServer(async (request, response) => {
+  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
+  const route = routes[`${request.method} ${pathname}`]
+  const { status, body, headers } = route
+    ? await route(request, await readJson(request))
+    : answer(404, { error: 'Not found' })
+  // Says that this is the fake API, so the tests never run against the real one by mistake
+  response.writeHead(status, {
+    'Content-Type': 'application/json',
+    'X-Fake-Api': 'medical-mobile',
+    ...headers,
+  })
+  response.end(JSON.stringify(body))
+})
+
+server.on('error', (error) => {
+  console.error(
+    error.code === 'EADDRINUSE'
+      ? `Port ${PORT} is taken: stop medical-api (or whatever runs there) before the e2e tests`
+      : error,
+  )
+  process.exit(1)
+})
+
+server.listen(PORT, () => console.log(`Fake API on http://localhost:${PORT}`))

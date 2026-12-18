@@ -17,7 +17,7 @@ export function AccountScreen() {
       <AppText>
         {t.account.signedInAs} {user?.email}
       </AppText>
-      <Button variant="secondary" onPress={() => dispatch(signOut())}>
+      <Button testID="account-sign-out" variant="secondary" onPress={() => dispatch(signOut())}>
         {t.account.signOut}
       </Button>
     </Screen>

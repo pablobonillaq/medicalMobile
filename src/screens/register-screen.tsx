@@ -98,7 +98,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   }
 
   return (
-    <Screen>
+    <Screen testID="register-screen">
       <AppText variant="title">{labels.title}</AppText>
       <AppText variant="muted">{labels.intro}</AppText>
       {signUpError && (
@@ -109,6 +109,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
       {FIELDS.map((field, index) => (
         <TextField
           key={field}
+          testID={`register-${field}`}
           ref={(element) => {
             refs.current[field] = element
           }}
@@ -127,6 +128,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         <AppText variant="label">{labels.reminders}</AppText>
         <SwitchField
           label={labels.emailReminders}
+          testID="register-email-reminders"
           value={input.emailRemindersOptIn}
           onValueChange={(value) => change('emailRemindersOptIn', value)}
         />
@@ -136,7 +138,12 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           onValueChange={(value) => change('whatsappOptIn', value)}
         />
       </Card>
-      <Button onPress={submit} loading={signingUp} loadingLabel={labels.submitting}>
+      <Button
+        testID="register-submit"
+        onPress={submit}
+        loading={signingUp}
+        loadingLabel={labels.submitting}
+      >
         {labels.submit}
       </Button>
       <AppText variant="muted">{labels.haveAccount}</AppText>

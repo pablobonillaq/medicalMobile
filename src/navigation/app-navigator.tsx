@@ -57,8 +57,10 @@ export function AppNavigator() {
 
   // On iOS React Navigation would name each tab for VoiceOver in English ("Inicio, tab, 1 of 3"):
   // here it is named in the app's language. On Android TalkBack says it itself, from the tab role
-  const tab = (label: string, index: number) => ({
+  // testID: the end-to-end tests find the tabs by it, whatever the language (e2e/)
+  const tab = (label: string, index: number, testID: string) => ({
     title: label,
+    tabBarButtonTestID: testID,
     tabBarAccessibilityLabel: Platform.select({
       ios: t.mobile.tabs.position
         .replace('{label}', label)
@@ -80,16 +82,20 @@ export function AppNavigator() {
           tabBarLabelStyle: { fontSize: 14 },
         }}
       >
-        <Tab.Screen name="Home" component={HomeScreen} options={tab(t.mobile.tabs.home, 1)} />
+        <Tab.Screen
+          name="Home"
+          component={HomeScreen}
+          options={tab(t.mobile.tabs.home, 1, 'tab-home')}
+        />
         <Tab.Screen
           name="AccountTab"
           component={AccountNavigator}
-          options={tab(t.mobile.tabs.account, 2)}
+          options={tab(t.mobile.tabs.account, 2, 'tab-account')}
         />
         <Tab.Screen
           name="Settings"
           component={SettingsScreen}
-          options={tab(t.mobile.tabs.settings, 3)}
+          options={tab(t.mobile.tabs.settings, 3, 'tab-settings')}
         />
       </Tab.Navigator>
     </NavigationContainer>

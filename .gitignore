@@ -76,3 +76,6 @@ yarn-error.log
 
 # Storybook
 storybook-static/
+
+# Maestro: screenshots and logs of failed e2e flows
+artifacts/

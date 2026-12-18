@@ -56,6 +56,7 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
       )}
       <TextField
         ref={emailRef}
+        testID="sign-in-email"
         label={labels.email}
         value={email}
         onChangeText={setEmail}
@@ -71,6 +72,7 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
       />
       <TextField
         ref={passwordRef}
+        testID="sign-in-password"
         label={labels.password}
         value={password}
         onChangeText={setPassword}
@@ -81,11 +83,20 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
         returnKeyType="go"
         onSubmitEditing={submit}
       />
-      <Button onPress={submit} loading={signingIn} loadingLabel={labels.submitting}>
+      <Button
+        testID="sign-in-submit"
+        onPress={submit}
+        loading={signingIn}
+        loadingLabel={labels.submitting}
+      >
         {labels.submit}
       </Button>
       <AppText variant="muted">{labels.noAccount}</AppText>
-      <Button variant="ghost" onPress={() => navigation.navigate('Register')}>
+      <Button
+        testID="sign-in-register"
+        variant="ghost"
+        onPress={() => navigation.navigate('Register')}
+      >
         {labels.register}
       </Button>
     </Screen>

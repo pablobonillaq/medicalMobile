@@ -1,0 +1,28 @@
+# The fictitious patient of the fake API (e2e/fake-api.mjs) signs in, keeps the session after the
+# app is closed and opened again (it is in the Keystore), and signs out
+appId: com.medicalmobile
+name: Sign in, keep the session and sign out
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: paciente@test.com
+      PASSWORD: '12345678'
+- assertVisible: Mi cuenta
+- assertVisible: Sesión iniciada como paciente@test.com
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-account
+    timeout: 60000
+- tapOn:
+    id: tab-account
+- assertVisible: Sesión iniciada como paciente@test.com
+
+- tapOn:
+    id: account-sign-out
+- assertVisible:
+    id: sign-in-email

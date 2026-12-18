@@ -3,6 +3,7 @@
 # Medical Mobile
 
 [![CI](https://github.com/pablobonillaq/medicalMobile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pablobonillaq/medicalMobile/actions/workflows/ci.yml)
+[![E2E](https://github.com/pablobonillaq/medicalMobile/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/pablobonillaq/medicalMobile/actions/workflows/e2e.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=pablobonillaq_medicalMobile&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=pablobonillaq_medicalMobile)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=pablobonillaq_medicalMobile&metric=coverage)](https://sonarcloud.io/summary/new_code?id=pablobonillaq_medicalMobile)
 
@@ -18,7 +19,7 @@ Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the 
 - **Session:** the API's Bearer token in the Keychain (iOS) or the Keystore (Android), with react-native-keychain
 - **Validation:** Zod, with Medical Web's schemas
 - **Preferences:** AsyncStorage, for the chosen theme and language
-- **Tests:** Jest with React Native Testing Library and MSW, 100% coverage
+- **Tests:** Jest with React Native Testing Library and MSW, 100% coverage; end-to-end with Maestro on Android
 - **Component library:** documented in Storybook (React Native for Web), with accessibility checks (axe)
 - **Code quality:** ESLint (`@react-native/eslint-config`) and Prettier, with the same style as Medical Web, and SonarQube Cloud
 - **Continuous integration:** GitHub Actions
@@ -62,19 +63,20 @@ The first screen says whether the app can reach the API ("Servicio disponible").
 
 ## Scripts
 
-| Command                   | Description                                                      |
-| ------------------------- | ---------------------------------------------------------------- |
-| `npm start`               | Starts Metro, the JavaScript bundler                             |
-| `npm run android`         | Builds and opens the app on an Android emulator or phone         |
-| `npm run ios`             | Builds and opens the app on an iOS simulator (Mac only)          |
-| `npm run typecheck`       | Type-checks the code with TypeScript                             |
-| `npm run lint`            | Lints the code with ESLint                                       |
-| `npm run format`          | Formats the code with Prettier                                   |
-| `npm run check`           | Runs typecheck, lint, the format check and the tests             |
-| `npm test`                | Runs the tests                                                   |
-| `npm run test:coverage`   | Runs the tests with the coverage report, which must stay at 100% |
-| `npm run storybook`       | Opens Storybook on port 6006                                     |
-| `npm run build-storybook` | Builds the static Storybook site (`storybook-static/`)           |
+| Command                   | Description                                                            |
+| ------------------------- | ---------------------------------------------------------------------- |
+| `npm start`               | Starts Metro, the JavaScript bundler                                   |
+| `npm run android`         | Builds and opens the app on an Android emulator or phone               |
+| `npm run ios`             | Builds and opens the app on an iOS simulator (Mac only)                |
+| `npm run typecheck`       | Type-checks the code with TypeScript                                   |
+| `npm run lint`            | Lints the code with ESLint                                             |
+| `npm run format`          | Formats the code with Prettier                                         |
+| `npm run check`           | Runs typecheck, lint, the format check and the tests                   |
+| `npm test`                | Runs the tests                                                         |
+| `npm run test:coverage`   | Runs the tests with the coverage report, which must stay at 100%       |
+| `npm run storybook`       | Opens Storybook on port 6006                                           |
+| `npm run build-storybook` | Builds the static Storybook site (`storybook-static/`)                 |
+| `npm run e2e`             | Runs the end-to-end tests (Maestro) on the connected emulator or phone |
 
 ## Testing
 
@@ -82,9 +84,24 @@ Tests live next to the code they test (`*.test.ts`, `*.test.tsx`) and use Jest w
 
 Requests to the API are answered by **MSW** (`mocks/`), as in Medical Web: a request with no answer fails the test, so no test reaches a real server. The app uses MSW 2, because MSW 3, the version in Medical Web, is published only as ES modules that Jest cannot load in React Native; the API is the same, except that `http` and `HttpResponse` come from `msw` instead of `msw/http`. Sagas are tested with redux-saga-test-plan.
 
+### End-to-end tests
+
+The tests in `e2e/` are **Maestro** flows: they use the app installed on an Android emulator or phone as a person does, tapping and typing, and check the texts on screen. The controls are found by their `testID`, which does not change with the language. Every flow starts with the app as freshly installed, in Spanish. Maestro tests the app from the outside, without reading React Native's internals, so it does not depend on its version (Detox, which does read them, is not compatible with React Native 0.89 yet).
+
+Instead of Medical API, a **fake API** answers (`e2e/fake-api.mjs`), as in Medical Web: no database, fictitious accounts and only what the app asks for today. `npm run e2e` starts and stops it on port 3000, and refuses to run if another server answers there (Medical API, for example).
+
+```bash
+# With an emulator open (or a phone connected) and Medical API not running
+npm start            # Metro, in another terminal
+npm run android      # installs the app; the first time, and whenever the native code changes
+npm run e2e
+```
+
+The tests use the debug build, with its JavaScript from Metro; `npm run e2e` forwards the phone's ports 8081 (Metro) and 3000 (the fake API) to the computer with `adb reverse`. Maestro is installed on its own, with Java 17 or newer ([instructions](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli)). The screenshot and logs of a failed flow go to `artifacts/`. For now they run on Android; iOS will come with the app's release.
+
 ### Continuous integration
 
-On every push to `main` and every pull request, [GitHub Actions](.github/workflows/ci.yml) runs the type check, ESLint, the Prettier check, the tests with coverage and the Storybook build. The coverage report is then sent to **SonarQube Cloud**, which checks the Quality Gate (bugs, vulnerabilities, code smells, duplication and coverage of new code).
+On every push to `main` and every pull request, [GitHub Actions](.github/workflows/ci.yml) runs the type check, ESLint, the Prettier check, the tests with coverage and the Storybook build. The coverage report is then sent to **SonarQube Cloud**, which checks the Quality Gate (bugs, vulnerabilities, code smells, duplication and coverage of new code). On every push to `main`, [another workflow](.github/workflows/e2e.yml) runs the end-to-end tests on an Android emulator; it takes longer, so it does not run on pull requests.
 
 ## Component library
 
@@ -138,6 +155,7 @@ What does not depend on the browser or Next.js (Zod schemas, types, texts in Spa
 .github/
 └── workflows/
     ├── ci.yml             # CI: types, lint, format, tests with coverage, Storybook and SonarQube
+    ├── e2e.yml            # end-to-end tests (Maestro) on an Android emulator
     └── storybook.yml      # publishes Storybook to GitHub Pages
 .storybook/                # Storybook: React Native for Web, the theme and language toolbar, axe
 android/                   # the Android project (Gradle)
@@ -185,10 +203,14 @@ src/
 └── theme/
     ├── theme.tsx          # ThemeProvider and useTheme(): the phone's theme or the chosen one
     └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
+e2e/                       # end-to-end flows (Maestro) and the fake API that answers them
 index.js                   # registers the app with React Native
 jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain)
 jest.setup-after-env.ts    # starts the fake API (MSW) and empties what was saved after every test
 mocks/                     # the fake API's answers (MSW), shaped like the real API
+scripts/
+├── e2e.mjs                # starts the fake API, forwards the ports and runs the Maestro flows
+└── gradlew.mjs            # runs Gradle the same way on Windows, macOS and Linux
 sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage report
 ```
 
@@ -204,4 +226,4 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 8. Chat with the front desk, in real time
 9. Doctor area: agenda, weekly schedule and time off
 10. Records for doctors: medical history, clinical notes and files
-11. Release: icons, splash screen, signing, release builds and end-to-end tests
+11. Release: icons, splash screen, signing, release builds and end-to-end tests on iOS

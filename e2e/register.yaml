@@ -1,0 +1,56 @@
+# A new patient account, with email reminders, and the session that starts with it. Plain ASCII
+# text: adb, which Maestro types through on Android, does not type every accented letter
+appId: com.medicalmobile
+name: Create a patient account and sign in with it
+---
+- runFlow: subflows/open-fresh-app.yaml
+# A new email each time: the fake API keeps the accounts while it runs
+- evalScript: ${output.email = 'luz.' + Date.now() + '@test.com'}
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: sign-in-register
+
+- tapOn:
+    id: register-firstName
+- inputText: Luz
+- tapOn:
+    id: register-lastName
+- inputText: Mendez
+- tapOn:
+    id: register-birthDate
+- inputText: 1990-05-21
+- tapOn:
+    id: register-phone
+- inputText: '5512345678'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: register-email
+    direction: DOWN
+- tapOn:
+    id: register-email
+- inputText: ${output.email}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: register-password
+    direction: DOWN
+- tapOn:
+    id: register-password
+- inputText: contrasena-segura
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: register-email-reminders
+    direction: DOWN
+- tapOn:
+    id: register-email-reminders
+- scrollUntilVisible:
+    element:
+      id: register-submit
+    direction: DOWN
+- tapOn:
+    id: register-submit
+
+- assertVisible: Sesión iniciada como ${output.email}

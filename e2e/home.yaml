@@ -1,0 +1,10 @@
+# The home screen says that the service (the fake API) is available
+appId: com.medicalmobile
+name: Home shows that the service is available
+---
+- runFlow: subflows/open-fresh-app.yaml
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible: Servicio disponible
+    timeout: 15000
