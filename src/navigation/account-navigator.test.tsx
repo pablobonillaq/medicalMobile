@@ -14,6 +14,7 @@ const signedOut = {
   session: {
     user: null,
     expiresAt: null,
+    expiry: 'none' as const,
     restoring: false,
     signingIn: false,
     signInError: null,
@@ -74,6 +75,37 @@ describe('AccountNavigator', () => {
       expect(await screen.findByText('No pudimos iniciar tu sesión')).toBeOnTheScreen()
       expect(
         screen.getByText('El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.'),
+      ).toBeOnTheScreen()
+    })
+
+    it('sends staff accounts to the website', async () => {
+      server.use(
+        http.post('*/auth/token', () =>
+          HttpResponse.json({
+            user: { id: 'user-9', email: 'recepcion@test.com', role: 'employee' },
+            token: 'staff.session.token',
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          }),
+        ),
+      )
+      await renderAccount()
+      await type('Correo electrónico', 'recepcion@test.com')
+      await type('Contraseña', testPatient.password)
+
+      await fireEvent.press(signInButton())
+
+      expect(
+        await screen.findByText(
+          'Tu cuenta es del personal de la clínica, y la app es para pacientes y médicos. Úsala en el sitio web de la clínica.',
+        ),
+      ).toBeOnTheScreen()
+    })
+
+    it('says that the session ended, when it did', async () => {
+      await renderAccount({ session: { ...signedOut.session, expiry: 'expired' as never } })
+
+      expect(
+        screen.getByText('Tu sesión terminó. Inicia sesión de nuevo para continuar.'),
       ).toBeOnTheScreen()
     })
 

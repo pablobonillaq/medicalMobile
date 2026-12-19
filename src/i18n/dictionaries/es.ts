@@ -1283,6 +1283,10 @@ export const es = {
     account: {
       restoring: 'Revisando tu sesión…',
     },
+    login: {
+      webOnly:
+        'Tu cuenta es del personal de la clínica, y la app es para pacientes y médicos. Úsala en el sitio web de la clínica.',
+    },
     register: {
       birthDateHint: 'Año, mes y día, por ejemplo 1990-05-21.',
       created: 'Tu cuenta quedó creada. Inicia sesión con tu correo y tu contraseña.',

@@ -1278,6 +1278,10 @@ export const en: Dictionary = {
     account: {
       restoring: 'Checking your session…',
     },
+    login: {
+      webOnly:
+        "Your account belongs to the clinic's staff, and the app is for patients and doctors. Use it on the clinic's website.",
+    },
     register: {
       birthDateHint: 'Year, month and day, for example 1990-05-21.',
       created: 'Your account was created. Sign in with your email and password.',

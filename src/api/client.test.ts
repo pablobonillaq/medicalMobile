@@ -1,6 +1,6 @@
 import { server } from '@mocks/node'
 import { http, HttpResponse } from 'msw'
-import { ApiError, apiRequest, setSessionToken } from './client'
+import { ApiError, apiRequest, setSessionRejectedHandler, setSessionToken } from './client'
 
 // Catches the ApiError a request throws, to check its fields
 const failure = (request: Promise<unknown>) =>
@@ -41,6 +41,31 @@ describe('apiRequest', () => {
     await apiRequest('/auth/me')
 
     expect(seen).toEqual(['Bearer header.payload.signature', null])
+  })
+
+  it('says when the API no longer accepts the session, and only then', async () => {
+    const rejected = jest.fn()
+    setSessionRejectedHandler(rejected)
+    server.use(
+      http.get('*/auth/me', () =>
+        HttpResponse.json({ error: 'Invalid or expired session' }, { status: 401 }),
+      ),
+      http.get('*/forbidden', () => HttpResponse.json({ error: 'Forbidden' }, { status: 403 })),
+    )
+
+    // A 401 without a session is a wrong password, not an ended session
+    await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
+    expect(rejected).not.toHaveBeenCalled()
+
+    setSessionToken('header.payload.signature')
+    await expect(apiRequest('/forbidden')).rejects.toMatchObject({ status: 403 })
+    expect(rejected).not.toHaveBeenCalled()
+    await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
+    expect(rejected).toHaveBeenCalledTimes(1)
+
+    setSessionRejectedHandler(null)
+    await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
+    expect(rejected).toHaveBeenCalledTimes(1)
   })
 
   it('sends the body as JSON and keeps the headers it gets', async () => {

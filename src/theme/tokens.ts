@@ -17,6 +17,8 @@ export const colors = {
     success: '#15803d',
     warning: '#a16207',
     ring: '#0f766e',
+    // Behind a dialog, dimming the screen it covers: black at 50%, as medical-web's dialogs
+    backdrop: 'rgba(0, 0, 0, 0.5)',
   },
   dark: {
     background: '#0b1120',
@@ -32,6 +34,7 @@ export const colors = {
     success: '#4ade80',
     warning: '#facc15',
     ring: '#2dd4bf',
+    backdrop: 'rgba(0, 0, 0, 0.6)',
   },
 } as const
 

@@ -18,6 +18,12 @@ import {
   signOut,
   signUp,
   signUpErrorFor,
+  expiryWarned,
+  isAppRole,
+  selectExpiresAt,
+  selectExpiryStatus,
+  sessionExpired,
+  warningDismissed,
 } from './session-slice'
 
 const credentials = { email: testPatient.user.email, password: testPatient.password }
@@ -77,6 +83,35 @@ describe('session slice', () => {
       expect(selectSignInError(store.getState())).toBe(error)
       expect(selectSessionUser(store.getState())).toBeNull()
       expect(await readSession()).toBeNull()
+    })
+
+    it.each(['employee', 'admin'] as const)(
+      'keeps no session of a %s account: the app is for patients and doctors',
+      async (role) => {
+        server.use(
+          http.post('*/auth/token', () =>
+            HttpResponse.json({
+              user: { id: 'user-9', email: 'recepcion@test.com', role },
+              token: 'staff.session.token',
+              expiresAt: inAnHour(),
+            }),
+          ),
+        )
+        const store = makeStore()
+
+        await store.dispatch(signIn(credentials))
+
+        expect(selectSignInError(store.getState())).toBe('webOnly')
+        expect(selectSessionUser(store.getState())).toBeNull()
+        expect(await readSession()).toBeNull()
+        await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
+      },
+    )
+
+    it('lets patients and doctors in', () => {
+      expect(
+        ['patient', 'doctor', 'employee', 'admin'].map((role) => isAppRole(role as never)),
+      ).toEqual([true, true, false, false])
     })
 
     it('explains that the service could not be reached', async () => {
@@ -214,6 +249,21 @@ describe('session slice', () => {
       await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
     })
 
+    it('ends a session whose account is no longer for the app', async () => {
+      await saveSession(saved())
+      server.use(
+        http.get('*/auth/me', () =>
+          HttpResponse.json({ user: { ...testPatient.user, role: 'employee' } }),
+        ),
+      )
+      const store = makeStore()
+
+      await store.dispatch(restoreSession())
+
+      expect(selectSessionUser(store.getState())).toBeNull()
+      expect(await readSession()).toBeNull()
+    })
+
     it('keeps the saved session without a network, for the next request to check', async () => {
       await saveSession(saved())
       server.use(http.get('*/auth/me', () => HttpResponse.error()))
@@ -236,6 +286,45 @@ describe('session slice', () => {
       expect(selectSessionUser(store.getState())).toBeNull()
       expect(await readSession()).toBeNull()
       await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 401 })
+    })
+  })
+
+  describe('expiry', () => {
+    it('warns, lets the person close the warning, and ends the session', async () => {
+      const store = makeStore()
+      await store.dispatch(signIn(credentials))
+      expect(selectExpiryStatus(store.getState())).toBe('none')
+      expect(selectExpiresAt(store.getState())).not.toBeNull()
+
+      store.dispatch(expiryWarned())
+      expect(selectExpiryStatus(store.getState())).toBe('warning')
+      store.dispatch(warningDismissed())
+      expect(selectExpiryStatus(store.getState())).toBe('dismissed')
+
+      store.dispatch(sessionExpired())
+      expect(selectExpiryStatus(store.getState())).toBe('expired')
+      expect(selectSessionUser(store.getState())).toBeNull()
+      expect(selectExpiresAt(store.getState())).toBeNull()
+    })
+
+    it('does not hide that the session ended when the warning is closed late', () => {
+      const store = makeStore()
+      store.dispatch(sessionExpired())
+
+      store.dispatch(warningDismissed())
+
+      expect(selectExpiryStatus(store.getState())).toBe('expired')
+    })
+
+    it('starts over when the person signs in again, or signs out', async () => {
+      const store = makeStore()
+      store.dispatch(sessionExpired())
+      await store.dispatch(signIn(credentials))
+      expect(selectExpiryStatus(store.getState())).toBe('none')
+
+      store.dispatch(expiryWarned())
+      await store.dispatch(signOut())
+      expect(selectExpiryStatus(store.getState())).toBe('none')
     })
   })
 })

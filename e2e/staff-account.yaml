@@ -1,0 +1,13 @@
+# A front desk account: the app is for patients and doctors, so it keeps no session and says where
+# the account is used
+appId: com.medicalmobile
+name: Send staff accounts to the website
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: recepcion@clinica.test
+      PASSWORD: '12345678'
+- assertVisible: .*Úsala en el sitio web de la clínica.*
+- assertNotVisible: Mi cuenta

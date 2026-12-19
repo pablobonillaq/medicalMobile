@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 3 completed (base setup, design system, languages, navigation and data). Phase 4 (authentication) in progress: signing in and signing up are done.
+> **Status:** in development. Phases 1 to 4 completed (base setup, design system, languages, navigation, data and authentication).
 
 ## Tech stack
 
@@ -132,6 +132,8 @@ The app signs in with the API's `POST /auth/token`, which returns the token in t
 - **When the app opens:** it reads the saved session. If it already expired it is deleted; otherwise `GET /auth/me` confirms it is still valid and brings the account as it is now. A `401` (invalid session or disabled account) ends it; without a network, the app goes on with the saved one and the next request checks it.
 - **Signing in and creating an account:** the forms use Medical Web's Zod schemas (`src/auth`, copied from it), so they check the data with the same rules as the API before sending, and the first field with an error gets the focus. After creating the account the app signs in with it; if that fails, it goes to signing in with a notice.
 - **Signing out:** deletes the token from the phone. The API cannot revoke a JWT before it expires (1 hour), but no request sends it again.
+- **Patients and doctors only:** a front desk or administrator account is not kept on the phone, and the app explains that it is used on the clinic's website. When the app opens, an account that changed to one of those roles ends the session.
+- **Expiry:** 5 minutes before the session ends, a warning (a modal, which screen readers stay inside until it closes) says when it ends and offers to sign in again (WCAG 2.2.1). When it ends, the app deletes the token, goes to the Account tab and says so. A saga counts the time in waits of a minute at most, each worked out again from the clock: the phone stops the app's timers in the background, and this way the warning and the end come on time when the app is back in front. If the API answers `401` to any request with the session (for example, because the account was disabled), the session ends too.
 
 ## Design system
 
@@ -172,6 +174,7 @@ src/
 │   └── types.ts           # the user and the session (copied from Medical Web)
 ├── components/
 │   ├── api-status.tsx     # says whether the service is available, with a button to try again
+│   ├── session-expiry-dialog.tsx # the warning that the session is about to end
 │   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group, switch
 ├── config/
 │   └── env.ts             # where the app finds the API
@@ -195,9 +198,10 @@ src/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
-│   ├── session-slice.ts   # starting, restoring and ending the session, and signing up (adapted from Medical Web)
+│   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
+│   ├── session-slice.ts   # starting, restoring, ending and expiring the session, and signing up (adapted from Medical Web)
 │   ├── store.ts           # makeStore(): the slices and the sagas
-│   └── store-provider.tsx # one store for the life of the app, which starts and stops its sagas
+│   └── store-provider.tsx # one store for the life of the app, which starts and stops its sagas and ends the session on a 401
 ├── test/
 │   └── render.tsx         # renderWithProviders(): renders inside a store, the theme and the language
 └── theme/
@@ -219,7 +223,7 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 1. ~~Base setup: TypeScript, `@/` alias, ESLint, Prettier, Jest with 100% coverage, CI and connection to the API~~ ✅
 2. ~~Design system and languages: tokens from Medical Web, light and dark themes, accessible base components, Spanish and English~~ ✅
 3. ~~Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests, saved settings~~ ✅
-4. Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry
+4. ~~Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry~~ ✅
 5. Public catalog: services and doctors
 6. Patient area: profile, booking, my appointments, access log
 7. Patient records: medical history and files

@@ -4,6 +4,7 @@ import { all, call } from 'redux-saga/effects'
 import { apiHealthSaga } from './api-health-saga'
 import { apiStatusSlice } from './api-status-slice'
 import { sessionSlice } from './session-slice'
+import { sessionExpirySaga } from './session-expiry-saga'
 
 // As in medical-web: each slice keeps its state under its own name (state.apiStatus)
 const rootReducer = combineSlices(apiStatusSlice, sessionSlice)
@@ -11,7 +12,7 @@ const rootReducer = combineSlices(apiStatusSlice, sessionSlice)
 export type RootState = ReturnType<typeof rootReducer>
 
 function* rootSaga(): SagaIterator {
-  yield all([call(apiHealthSaga)])
+  yield all([call(apiHealthSaga), call(sessionExpirySaga)])
 }
 
 // Thunks come with Redux Toolkit for requests and their answers; the saga middleware is added for

@@ -3,14 +3,16 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  createNavigationContainerRef,
   type Theme as NavigationTheme,
 } from '@react-navigation/native'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { HomeScreen } from '@/screens/home-screen'
 import { SettingsScreen } from '@/screens/settings-screen'
-import { useAppDispatch } from '@/store/hooks'
-import { restoreSession } from '@/store/session-slice'
+import { SessionExpiryDialog } from '@/components/session-expiry-dialog'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { restoreSession, selectExpiryStatus } from '@/store/session-slice'
 import { AccountNavigator } from './account-navigator'
 import { useI18n } from '@/i18n/i18n'
 import { useTheme } from '@/theme/theme'
@@ -24,6 +26,12 @@ export type TabParamList = {
 }
 
 const TAB_COUNT = 3
+
+// For what happens outside the screens: the session's warning and its end take the person to the
+// Account tab, wherever they are
+export const navigationRef = createNavigationContainerRef<TabParamList>()
+
+const toAccount = () => navigationRef.navigate('AccountTab')
 
 const Tab = createBottomTabNavigator<TabParamList>()
 
@@ -50,10 +58,16 @@ export function AppNavigator() {
   const { t } = useI18n()
   const { scheme, colors } = useTheme()
   const dispatch = useAppDispatch()
+  const expiry = useAppSelector(selectExpiryStatus)
 
   useEffect(() => {
     dispatch(restoreSession())
   }, [dispatch])
+
+  // The session ended: the sign-in screen says so (SignInScreen)
+  useEffect(() => {
+    if (expiry === 'expired') toAccount()
+  }, [expiry])
 
   // On iOS React Navigation would name each tab for VoiceOver in English ("Inicio, tab, 1 of 3"):
   // here it is named in the app's language. On Android TalkBack says it itself, from the tab role
@@ -70,7 +84,7 @@ export function AppNavigator() {
   })
 
   return (
-    <NavigationContainer theme={navigationTheme(scheme, colors)}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme(scheme, colors)}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
@@ -98,6 +112,7 @@ export function AppNavigator() {
           options={tab(t.mobile.tabs.settings, 3, 'tab-settings')}
         />
       </Tab.Navigator>
+      <SessionExpiryDialog onSignInAgain={toAccount} />
     </NavigationContainer>
   )
 }

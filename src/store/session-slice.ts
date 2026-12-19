@@ -5,11 +5,17 @@ import { ApiError, apiRequest, setSessionToken } from '@/api/client'
 import type { LoginValues } from '@/auth/login-schema'
 import type { RegisterValues } from '@/auth/register-schema'
 import { deleteSession, readSession, saveSession } from '@/auth/session-storage'
-import type { Session, SessionUser } from '@/auth/types'
+import type { Role, Session, SessionUser } from '@/auth/types'
 
-// Why a sign-in failed, as the form explains it (login.errors in the dictionary)
+// Why a sign-in failed, as the form explains it (login.errors in the dictionary). webOnly: a staff
+// account (front desk, administrator), which only medical-web is for (mobile.login.webOnly)
 export type SignInError =
-  'invalidCredentials' | 'disabled' | 'tooManyAttempts' | 'network' | 'unknown'
+  'invalidCredentials' | 'disabled' | 'tooManyAttempts' | 'webOnly' | 'network' | 'unknown'
+
+// The app is for patients and doctors. The front desk and the administrators use medical-web
+const APP_ROLES: readonly Role[] = ['patient', 'doctor']
+
+export const isAppRole = (role: Role) => APP_ROLES.includes(role)
 
 // The answers of POST /auth/token: 401 wrong email or password, 403 disabled account, 429 too
 // many failed attempts (rate limit), 0 no answer at all
@@ -42,6 +48,8 @@ export const signIn = createAsyncThunk<Session, LoginValues, { rejectValue: Sign
         method: 'POST',
         body: credentials,
       })
+      // A staff account: the token is never kept nor sent (it expires on its own within the hour)
+      if (!isAppRole(user.role)) return rejectWithValue('webOnly')
       const session = { user: sessionUser(user), expiresAt }
       await saveSession({ ...session, token })
       setSessionToken(token)
@@ -88,8 +96,9 @@ export const signUp = createAsyncThunk<SignUpResult, RegisterValues, { rejectVal
 )
 
 // The session saved on the phone, at launch. An expired one is deleted. Otherwise the API says
-// whether it is still valid (and who it belongs to now): 401 ends it, as a disabled account does;
-// without an answer (no network) the saved one is kept, and the next request checks it
+// whether it is still valid (and who it belongs to now): 401 ends it, as a disabled account does,
+// and so does a role the app is not for; without an answer (no network) the saved one is kept,
+// and the next request checks it
 export const restoreSession = createAsyncThunk<Session | null>('session/restore', async () => {
   const saved = await readSession()
   if (!saved || new Date(saved.expiresAt).getTime() <= Date.now()) {
@@ -101,6 +110,11 @@ export const restoreSession = createAsyncThunk<Session | null>('session/restore'
   const { token, ...session } = saved
   try {
     const { user } = await apiRequest<{ user: SessionUser }>('/auth/me')
+    if (!isAppRole(user.role)) {
+      setSessionToken(null)
+      await deleteSession()
+      return null
+    }
     const current = { ...session, user: sessionUser(user) }
     await saveSession({ ...current, token })
     return current
@@ -121,10 +135,16 @@ export const signOut = createAsyncThunk('session/signOut', async () => {
   await deleteSession()
 })
 
+// none: no session, or plenty of time left. warning: the session ends soon and the warning is
+// open. dismissed: the person closed the warning and keeps going. expired: it ended (the time
+// ran out, or the API answered 401 to a request of the session)
+export type ExpiryStatus = 'none' | 'warning' | 'dismissed' | 'expired'
+
 type SessionState = {
   user: SessionUser | null
   // When the session ends (ISO 8601)
   expiresAt: string | null
+  expiry: ExpiryStatus
   // Until the saved session is read at launch, nobody knows whether someone is signed in
   restoring: boolean
   signingIn: boolean
@@ -136,6 +156,7 @@ type SessionState = {
 const initialState: SessionState = {
   user: null,
   expiresAt: null,
+  expiry: 'none',
   restoring: true,
   signingIn: false,
   signInError: null,
@@ -146,7 +167,23 @@ const initialState: SessionState = {
 export const sessionSlice = createSlice({
   name: 'session',
   initialState,
-  reducers: {},
+  // As medical-web's session-expiry-slice. The token goes away with an expired session in
+  // session-expiry-saga.ts
+  reducers: {
+    expiryWarned: (state) => {
+      state.expiry = 'warning'
+    },
+    // Only while the warning is open: closing it because the session ended must not hide that
+    // it ended
+    warningDismissed: (state) => {
+      if (state.expiry === 'warning') state.expiry = 'dismissed'
+    },
+    sessionExpired: (state) => {
+      state.user = null
+      state.expiresAt = null
+      state.expiry = 'expired'
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(restoreSession.fulfilled, (state, action) => {
@@ -162,6 +199,7 @@ export const sessionSlice = createSlice({
         state.signingIn = false
         state.user = action.payload.user
         state.expiresAt = action.payload.expiresAt
+        state.expiry = 'none'
       })
       .addCase(signIn.rejected, (state, action) => {
         state.signingIn = false
@@ -171,6 +209,7 @@ export const sessionSlice = createSlice({
       .addCase(signOut.fulfilled, (state) => {
         state.user = null
         state.expiresAt = null
+        state.expiry = 'none'
       })
       .addCase(signUp.pending, (state) => {
         state.signingUp = true
@@ -187,6 +226,8 @@ export const sessionSlice = createSlice({
   },
   selectors: {
     selectSessionUser: (state) => state.user,
+    selectExpiresAt: (state) => state.expiresAt,
+    selectExpiryStatus: (state) => state.expiry,
     selectRestoringSession: (state) => state.restoring,
     selectSigningIn: (state) => state.signingIn,
     selectSignInError: (state) => state.signInError,
@@ -195,6 +236,8 @@ export const sessionSlice = createSlice({
   },
 })
 
+export const { expiryWarned, warningDismissed, sessionExpired } = sessionSlice.actions
+
 export const {
   selectSessionUser,
   selectRestoringSession,
@@ -202,4 +245,6 @@ export const {
   selectSignInError,
   selectSigningUp,
   selectSignUpError,
+  selectExpiresAt,
+  selectExpiryStatus,
 } = sessionSlice.selectors

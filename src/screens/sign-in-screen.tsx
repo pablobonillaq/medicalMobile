@@ -10,7 +10,12 @@ import { TextField } from '@/components/ui/text-field'
 import { useI18n } from '@/i18n/i18n'
 import type { AccountStackParamList } from '@/navigation/account-navigator'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { selectSignInError, selectSigningIn, signIn } from '@/store/session-slice'
+import {
+  selectExpiryStatus,
+  selectSignInError,
+  selectSigningIn,
+  signIn,
+} from '@/store/session-slice'
 
 type SignInScreenProps = NativeStackScreenProps<AccountStackParamList, 'SignIn'>
 
@@ -22,6 +27,7 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
   const dispatch = useAppDispatch()
   const signingIn = useAppSelector(selectSigningIn)
   const signInError = useAppSelector(selectSignInError)
+  const expired = useAppSelector(selectExpiryStatus) === 'expired'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({})
@@ -44,6 +50,11 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
     <Screen>
       <AppText variant="title">{labels.title}</AppText>
       <AppText variant="muted">{labels.intro}</AppText>
+      {expired && (
+        <Alert variant="warning" announce="assertive">
+          {t.sessionExpiry.expired}
+        </Alert>
+      )}
       {route.params?.created && (
         <Alert variant="success" announce="polite">
           {t.mobile.register.created}
@@ -51,7 +62,7 @@ export function SignInScreen({ navigation, route }: SignInScreenProps) {
       )}
       {signInError && (
         <Alert variant="danger" title={labels.errorTitle} announce="assertive">
-          {labels.errors[signInError]}
+          {signInError === 'webOnly' ? t.mobile.login.webOnly : labels.errors[signInError]}
         </Alert>
       )}
       <TextField

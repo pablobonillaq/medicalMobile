@@ -9,7 +9,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 3 completadas (configuración base, sistema de diseño, idiomas, navegación y datos). Fase 4 (autenticación) en curso: inicio de sesión y registro listos.
+> **Estado:** en desarrollo. Fases 1 a 4 completadas (configuración base, sistema de diseño, idiomas, navegación, datos y autenticación).
 
 ## Tecnologías
 
@@ -132,6 +132,8 @@ La app inicia sesión con `POST /auth/token` de la API, que devuelve el token en
 - **Al abrir la app:** lee la sesión guardada. Si ya expiró la borra; si no, `GET /auth/me` confirma que sigue siendo válida y trae la cuenta como está ahora. Un `401` (sesión inválida o cuenta desactivada) la termina; sin red, la app sigue con la guardada y la siguiente petición la revisa.
 - **Iniciar sesión y crear cuenta:** los formularios usan los esquemas de Zod de Medical Web (`src/auth`, copiados de ahí), así que revisan los datos con las mismas reglas que la API antes de enviarlos, y el primer campo con un error recibe el foco. Al crear la cuenta, la app inicia sesión con ella; si eso falla, lleva a iniciar sesión con un aviso.
 - **Cerrar sesión:** borra el token del teléfono. La API no puede revocar un JWT antes de que expire (1 hora), pero ninguna petición lo vuelve a enviar.
+- **Solo pacientes y médicos:** una cuenta de recepción o de administración no se guarda en el teléfono, y la app explica que se usa en el sitio web de la clínica. Al abrir la app, una cuenta que cambió a uno de esos roles cierra la sesión.
+- **Expiración:** 5 minutos antes de que termine la sesión, un aviso (un modal, que los lectores de pantalla no dejan hasta cerrarlo) dice a qué hora termina y ofrece iniciar sesión de nuevo (WCAG 2.2.1). Al terminar, la app borra el token, lleva a la pestaña Cuenta y lo explica. Una saga cuenta el tiempo en esperas de un minuto como máximo, cada una calculada de nuevo con el reloj: el teléfono detiene los temporizadores de la app en segundo plano, y así el aviso y el final llegan a tiempo cuando vuelve al frente. Si la API responde `401` a cualquier petición con la sesión (por ejemplo, porque desactivaron la cuenta), la sesión termina igual.
 
 ## Sistema de diseño
 
@@ -172,6 +174,7 @@ src/
 │   └── types.ts           # el usuario y la sesión (copiado de Medical Web)
 ├── components/
 │   ├── api-status.tsx     # dice si el servicio está disponible, con un botón para reintentar
+│   ├── session-expiry-dialog.tsx # el aviso de que la sesión está por terminar
 │   └── ui/                # componentes base accesibles: texto, botón, campo de texto, aviso, insignia, tarjeta, pantalla, grupo de opciones, interruptor
 ├── config/
 │   └── env.ts             # dónde encuentra la app a la API
@@ -195,9 +198,10 @@ src/
 │   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
 │   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
 │   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
-│   ├── session-slice.ts   # iniciar, recuperar y cerrar la sesión, y crear cuenta (adaptado de Medical Web)
+│   ├── session-expiry-saga.ts # cuenta el tiempo de la sesión: el aviso y el final (adaptado de Medical Web)
+│   ├── session-slice.ts   # iniciar, recuperar, cerrar y expirar la sesión, y crear cuenta (adaptado de Medical Web)
 │   ├── store.ts           # makeStore(): los slices y las sagas
-│   └── store-provider.tsx # un solo store mientras la app vive, que inicia y detiene sus sagas
+│   └── store-provider.tsx # un solo store mientras la app vive, que inicia y detiene sus sagas y termina la sesión ante un 401
 ├── test/
 │   └── render.tsx         # renderWithProviders(): renderiza dentro de un store, el tema y el idioma
 └── theme/
@@ -219,7 +223,7 @@ sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de c
 1. ~~Configuración base: TypeScript, alias `@/`, ESLint, Prettier, Jest con 100% de cobertura, CI y conexión a la API~~ ✅
 2. ~~Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés~~ ✅
 3. ~~Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas, ajustes guardados~~ ✅
-4. Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración
+4. ~~Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración~~ ✅
 5. Catálogo público: servicios y médicos
 6. Área del paciente: perfil, agendar, mis citas, registro de accesos
 7. Expediente del paciente: historial médico y archivos

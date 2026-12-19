@@ -1,4 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { testPatient } from '@mocks/handlers'
+import { saveSession } from '@/auth/session-storage'
+import { expiryWarned, sessionExpired } from '@/store/session-slice'
 import { renderWithProviders } from '@/test/render'
 import { colors } from '@/theme/tokens'
 import { AppNavigator, navigationTheme } from './app-navigator'
@@ -17,6 +20,34 @@ describe('AppNavigator', () => {
 
     expect(screen.getByRole('button', { name: 'Ajustes, pestaña 3 de 3' })).toBeSelected()
     expect(screen.getByRole('header', { name: 'Ajustes' })).toBeOnTheScreen()
+  })
+
+  it('takes the person to the Account tab when the session ends, wherever they are', async () => {
+    const { store } = await renderWithProviders(<AppNavigator />, { state: online })
+
+    await act(() => store.dispatch(sessionExpired()))
+
+    expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
+    expect(
+      await screen.findByText('Tu sesión terminó. Inicia sesión de nuevo para continuar.'),
+    ).toBeOnTheScreen()
+  })
+
+  it('warns before the session ends, and goes to sign in again from the warning', async () => {
+    await saveSession({
+      token: testPatient.token,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: testPatient.user,
+    })
+    const { store } = await renderWithProviders(<AppNavigator />, { state: online })
+    // The saved session is read at launch
+    expect(await screen.findByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeOnTheScreen()
+
+    await act(() => store.dispatch(expiryWarned()))
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión de nuevo' }))
+
+    expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
+    expect(await screen.findByLabelText('Correo electrónico')).toBeOnTheScreen()
   })
 
   it('names the tabs in the language chosen', async () => {

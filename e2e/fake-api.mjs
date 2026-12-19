@@ -7,12 +7,20 @@ import { createServer } from 'node:http'
 const PORT = 3000
 const TOKEN_TTL_MS = 60 * 60 * 1000
 
-// Every account by its email. The patient of the tests signs in with this password
+// Every account by its email, with its password.
 const accounts = new Map([
   [
     'paciente@test.com',
     {
       user: { id: randomUUID(), email: 'paciente@test.com', role: 'patient', active: true },
+      password: '12345678',
+    },
+  ],
+  // A front desk account: the app sends it to the website
+  [
+    'recepcion@clinica.test',
+    {
+      user: { id: randomUUID(), email: 'recepcion@clinica.test', role: 'employee', active: true },
       password: '12345678',
     },
   ],
