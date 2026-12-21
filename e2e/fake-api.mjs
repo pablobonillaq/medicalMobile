@@ -26,6 +26,35 @@ const accounts = new Map([
   ],
 ])
 
+// The clinic's catalog, as medical-web's fake API has it (sorted as the API sorts it)
+const service = (number, name, description, durationMinutes) => ({
+  id: `0190a7b2-1111-7000-8000-00000000000${number}`,
+  name,
+  description,
+  durationMinutes,
+  active: true,
+})
+const services = [
+  service(1, 'Consulta general', 'Valoración médica de primera vez o de seguimiento.', 30),
+  service(2, 'Electrocardiograma', 'Registro de la actividad eléctrica del corazón.', 20),
+  service(3, 'Pediatría', 'Consulta para niñas, niños y adolescentes.', 30),
+  service(4, 'Ultrasonido', null, 45),
+]
+const offering = (...numbers) => numbers.map((number) => services[number - 1])
+const doctor = (number, firstName, lastName, specialty, licenseNumber, serviceNumbers) => ({
+  id: `0190a7b2-2222-7000-8000-00000000000${number}`,
+  firstName,
+  lastName,
+  specialty,
+  licenseNumber,
+  services: offering(...serviceNumbers).map(({ id, name }) => ({ id, name })),
+})
+const doctors = [
+  doctor(1, 'Ana', 'Garay', 'Medicina general', '12345678', [1, 2]),
+  doctor(2, 'Sofía', 'Morales', 'Pediatría', '23456789', [1, 3]),
+  doctor(3, 'Luis', 'Ruiz', 'Radiología', '7654321', [4]),
+]
+
 // The email of each session token. The tokens are not JWTs: the app never reads them
 const sessions = new Map()
 
@@ -44,6 +73,10 @@ const routes = {
       uptime: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     }),
+
+  // The public catalog
+  'GET /services': () => answer(200, { services }),
+  'GET /doctors': () => answer(200, { doctors }),
 
   // The mobile app's sign-in: the token in the body, not to be cached
   'POST /auth/token': (_request, { email, password }) => {

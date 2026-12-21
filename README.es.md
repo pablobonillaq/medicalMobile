@@ -9,7 +9,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 4 completadas (configuración base, sistema de diseño, idiomas, navegación, datos y autenticación).
+> **Estado:** en desarrollo. Fases 1 a 5 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación y catálogo público).
 
 ## Tecnologías
 
@@ -119,7 +119,11 @@ Como en Medical Web, un store de Redux Toolkit guarda lo que comparten las panta
 
 ## Navegación
 
-Una barra de pestañas abajo con **Inicio**, **Cuenta** y **Ajustes** (`src/navigation/app-navigator.tsx`), en los colores del tema: React Navigation recibe los tokens de la app en lugar de sus temas propios. Cada pantalla muestra su propio título, así que las pestañas no tienen encabezado. VoiceOver nombra cada pestaña en el idioma de la app ("Inicio, pestaña 1 de 3"); en Android, TalkBack lo dice a partir del rol de pestaña. La pestaña Cuenta tiene su propia pila de pantallas (`account-navigator.tsx`): sin sesión, iniciar sesión y crear cuenta; con sesión, la cuenta. React Navigation cambia entre ellas cuando la sesión empieza o termina, así que el botón de atrás nunca regresa a una pantalla de la sesión anterior.
+Una barra de pestañas abajo con **Inicio**, **Cuenta** y **Ajustes** (`src/navigation/app-navigator.tsx`), en los colores del tema: React Navigation recibe los tokens de la app en lugar de sus temas propios. Cada pantalla muestra su propio título, así que las pestañas no tienen encabezado. VoiceOver nombra cada pestaña en el idioma de la app ("Inicio, pestaña 1 de 3"); en Android, TalkBack lo dice a partir del rol de pestaña. La pestaña Cuenta tiene su propia pila de pantallas (`account-navigator.tsx`): sin sesión, iniciar sesión y crear cuenta; con sesión, la cuenta. React Navigation cambia entre ellas cuando la sesión empieza o termina, así que el botón de atrás nunca regresa a una pantalla de la sesión anterior. La pestaña Inicio tiene otra (`home-navigator.tsx`): la clínica, y desde ahí sus servicios y sus médicos, que se abren con un encabezado con su título y el botón de atrás.
+
+## Catálogo
+
+Los servicios de la clínica, con lo que dura cada uno, y sus médicos, con su especialidad, su cédula profesional y los servicios que ofrecen, como en Medical Web: los mismos esquemas de Zod (`src/catalog`, adaptados de ahí) dejan solo lo que muestran las pantallas. Cada servicio lleva a sus médicos, y los médicos se filtran por servicio sin pedir nada más a la API; un lector de pantalla oye cuántos quedan. Se leen una vez al abrir cada pantalla y de nuevo al deslizar hacia abajo; si la API falla, la pantalla lo dice con un botón para reintentar y conserva lo último que tenía. La clínica escribe su catálogo en español: con la app en inglés, esos textos se marcan como español para que los lectores de pantalla los pronuncien bien.
 
 ## Ajustes
 
@@ -172,8 +176,12 @@ src/
 │   ├── register-schema.ts # las reglas del registro, las mismas de la API (copiado de Medical Web)
 │   ├── session-storage.ts # la sesión en el Keychain o el Keystore
 │   └── types.ts           # el usuario y la sesión (copiado de Medical Web)
+├── catalog/
+│   ├── catalog.ts         # los esquemas de servicios y médicos (adaptado de Medical Web)
+│   └── format.ts          # la duración de un servicio en el idioma de la app
 ├── components/
 │   ├── api-status.tsx     # dice si el servicio está disponible, con un botón para reintentar
+│   ├── catalog-status.tsx # lo que dice una lista del catálogo mientras carga, si falla o si está vacía
 │   ├── session-expiry-dialog.tsx # el aviso de que la sesión está por terminar
 │   └── ui/                # componentes base accesibles: texto, botón, campo de texto, aviso, insignia, tarjeta, pantalla, grupo de opciones, interruptor
 ├── config/
@@ -185,18 +193,22 @@ src/
 │   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # la pestaña Cuenta: iniciar sesión y crear cuenta, o la cuenta
+│   ├── home-navigator.tsx # la pestaña Inicio: la clínica, sus servicios y sus médicos
 │   └── app-navigator.tsx  # la barra de pestañas (Inicio, Cuenta, Ajustes) en los colores del tema
 ├── preferences/
 │   └── preferences.ts     # el tema y el idioma elegidos, guardados en el teléfono (AsyncStorage)
 ├── screens/
 │   ├── account-screen.tsx # quién inició sesión, y cerrar sesión
-│   ├── home-screen.tsx    # la clínica y el estado del servicio
+│   ├── doctors-screen.tsx # los médicos, filtrados por servicio
+│   ├── home-screen.tsx    # la clínica, el estado del servicio y los accesos al catálogo y a la cuenta
 │   ├── register-screen.tsx # crear una cuenta de paciente
+│   ├── services-screen.tsx # los servicios y lo que dura cada uno
 │   ├── settings-screen.tsx # el tema y el idioma
 │   └── sign-in-screen.tsx # iniciar sesión
 ├── store/
 │   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
 │   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
+│   ├── catalog-slice.ts   # los servicios y los médicos que dio la API
 │   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
 │   ├── session-expiry-saga.ts # cuenta el tiempo de la sesión: el aviso y el final (adaptado de Medical Web)
 │   ├── session-slice.ts   # iniciar, recuperar, cerrar y expirar la sesión, y crear cuenta (adaptado de Medical Web)
@@ -224,7 +236,7 @@ sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de c
 2. ~~Sistema de diseño e idiomas: tokens de Medical Web, temas claro y oscuro, componentes base accesibles, español e inglés~~ ✅
 3. ~~Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas, ajustes guardados~~ ✅
 4. ~~Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración~~ ✅
-5. Catálogo público: servicios y médicos
+5. ~~Catálogo público: servicios y médicos~~ ✅
 6. Área del paciente: perfil, agendar, mis citas, registro de accesos
 7. Expediente del paciente: historial médico y archivos
 8. Chat con recepción en tiempo real

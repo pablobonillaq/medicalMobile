@@ -1,0 +1,23 @@
+# The clinic's services, and from one of them the doctors who offer it
+appId: com.medicalmobile
+name: Browse the services and a service's doctors
+---
+- runFlow: subflows/open-fresh-app.yaml
+- tapOn:
+    id: tab-home
+- tapOn:
+    id: home-services
+# The first service: the list loaded (the last ones may be below the edge of the screen)
+- extendedWaitUntil:
+    visible: Consulta general
+    timeout: 15000
+# Pediatría, the third service of the fake API (e2e/fake-api.mjs)
+- scrollUntilVisible:
+    element:
+      id: services-doctors-0190a7b2-1111-7000-8000-000000000003
+    direction: DOWN
+- tapOn:
+    id: services-doctors-0190a7b2-1111-7000-8000-000000000003
+- assertVisible: 1 médico
+- assertVisible: Sofía Morales
+- assertNotVisible: Ana Garay

@@ -1,18 +1,34 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, KeyboardAvoidingView } from 'react-native'
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/theme'
 import { space } from '@/theme/tokens'
 
+type ScreenProps = {
+  children: ReactNode
+  // Under a navigation header (with the back button), which already keeps clear of the status bar
+  withHeader?: boolean
+  // Pull to refresh: what to load again, and whether it is loading
+  onRefresh?: () => void
+  refreshing?: boolean
+  // For the end-to-end tests (e2e/)
+  testID?: string
+}
+
 // A screen inside the safe area (notch, status bar and the sides of a phone held sideways) that
 // scrolls when its content, or a large system font, does not fit. The bottom is left to the tab
 // bar, which already keeps clear of the navigation bar
-// testID: for the end-to-end tests (e2e/)
-export function Screen({ children, testID }: { children: ReactNode; testID?: string }) {
+export function Screen({
+  children,
+  withHeader = false,
+  onRefresh,
+  refreshing = false,
+  testID,
+}: ScreenProps) {
   const { colors } = useTheme()
   return (
     <SafeAreaView
-      edges={['top', 'left', 'right']}
+      edges={withHeader ? ['left', 'right'] : ['top', 'left', 'right']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       {/* The keyboard pushes the content up instead of covering the field being typed in (the app
@@ -23,6 +39,17 @@ export function Screen({ children, testID }: { children: ReactNode; testID?: str
           testID={testID}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh && (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[colors.primary]}
+                tintColor={colors.primary}
+                progressBackgroundColor={colors.surface}
+              />
+            )
+          }
         >
           {children}
         </ScrollView>

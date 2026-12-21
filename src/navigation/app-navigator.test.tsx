@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { testPatient } from '@mocks/handlers'
 import { saveSession } from '@/auth/session-storage'
 import { expiryWarned, sessionExpired } from '@/store/session-slice'
@@ -48,6 +48,32 @@ describe('AppNavigator', () => {
 
     expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
     expect(await screen.findByLabelText('Correo electrónico')).toBeOnTheScreen()
+  })
+
+  it('takes a visitor from the home screen to creating an account or signing in', async () => {
+    await renderWithProviders(<AppNavigator />, { state: online })
+    expect(await screen.findByRole('header', { name: '¿Eres paciente?' })).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }))
+    expect(await screen.findByLabelText('Fecha de nacimiento')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Inicio, pestaña 1 de 3' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
+    expect(await screen.findByLabelText('Correo electrónico')).toBeOnTheScreen()
+  })
+
+  it('shows signed-in people no way to sign in from the home screen', async () => {
+    await saveSession({
+      token: testPatient.token,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: testPatient.user,
+    })
+    await renderWithProviders(<AppNavigator />, { state: online })
+
+    await waitFor(() =>
+      expect(screen.queryByRole('header', { name: '¿Eres paciente?' })).not.toBeOnTheScreen(),
+    )
   })
 
   it('names the tabs in the language chosen', async () => {

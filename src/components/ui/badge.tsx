@@ -4,10 +4,10 @@ import { radius } from '@/theme/tokens'
 
 type Variant = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
 
-type BadgeProps = { children: string; variant?: Variant }
+// lang: the language of the text when it is not the app's, for screen readers (the catalog)
+type BadgeProps = { children: string; variant?: Variant; lang?: string }
 
-// Short labels such as an appointment status. The text says the status; the color only helps
-export function Badge({ children, variant = 'neutral' }: BadgeProps) {
+export function Badge({ children, variant = 'neutral', lang }: BadgeProps) {
   const { colors } = useTheme()
   const color = {
     neutral: colors.foreground,
@@ -27,7 +27,9 @@ export function Badge({ children, variant = 'neutral' }: BadgeProps) {
         },
       ]}
     >
-      <Text style={[styles.text, { color }]}>{children}</Text>
+      <Text accessibilityLanguage={lang} style={[styles.text, { color }]}>
+        {children}
+      </Text>
     </View>
   )
 }

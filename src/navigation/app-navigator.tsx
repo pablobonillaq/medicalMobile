@@ -5,23 +5,24 @@ import {
   NavigationContainer,
   createNavigationContainerRef,
   type Theme as NavigationTheme,
+  type NavigatorScreenParams,
 } from '@react-navigation/native'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
-import { HomeScreen } from '@/screens/home-screen'
 import { SettingsScreen } from '@/screens/settings-screen'
 import { SessionExpiryDialog } from '@/components/session-expiry-dialog'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { restoreSession, selectExpiryStatus } from '@/store/session-slice'
-import { AccountNavigator } from './account-navigator'
+import { AccountNavigator, type AccountStackParamList } from './account-navigator'
+import { HomeNavigator, type HomeStackParamList } from './home-navigator'
 import { useI18n } from '@/i18n/i18n'
 import { useTheme } from '@/theme/theme'
 import type { Colors, ColorScheme } from '@/theme/tokens'
 
 // The screens of the tab bar, and the parameters each one takes
 export type TabParamList = {
-  Home: undefined
-  AccountTab: undefined
+  HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined
+  AccountTab: NavigatorScreenParams<AccountStackParamList> | undefined
   Settings: undefined
 }
 
@@ -97,8 +98,8 @@ export function AppNavigator() {
         }}
       >
         <Tab.Screen
-          name="Home"
-          component={HomeScreen}
+          name="HomeTab"
+          component={HomeNavigator}
           options={tab(t.mobile.tabs.home, 1, 'tab-home')}
         />
         <Tab.Screen

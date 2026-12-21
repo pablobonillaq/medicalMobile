@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { doctors, services } from './catalog'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
 export const testPatient = {
@@ -54,4 +55,8 @@ export const handlers = [
       { status: 201 },
     )
   }),
+
+  // The public catalog
+  http.get('*/services', () => HttpResponse.json({ services })),
+  http.get('*/doctors', () => HttpResponse.json({ doctors })),
 ]

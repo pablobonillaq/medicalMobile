@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 4 completed (base setup, design system, languages, navigation, data and authentication).
+> **Status:** in development. Phases 1 to 5 completed (base setup, design system, languages, navigation, data, authentication and public catalog).
 
 ## Tech stack
 
@@ -119,7 +119,11 @@ As in Medical Web, a Redux Toolkit store holds what the screens share, with thun
 
 ## Navigation
 
-A tab bar at the bottom with **Home**, **Account** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session.
+A tab bar at the bottom with **Home**, **Account** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session. The Home tab has another one (`home-navigator.tsx`): the clinic, and from it its services and its doctors, which open with a header with their title and the back button.
+
+## Catalog
+
+The clinic's services, with how long each one lasts, and its doctors, with their specialty, license number and the services they offer, as in Medical Web: the same Zod schemas (`src/catalog`, adapted from it) keep only what the screens show. Each service leads to its doctors, and the doctors are filtered by service without asking the API anything else; a screen reader hears how many are left. They are read once when each screen opens and again on pull to refresh; if the API fails, the screen says so with a button to try again and keeps what it had. The clinic writes its catalog in Spanish: with the app in English, those texts are marked as Spanish so screen readers pronounce them right.
 
 ## Settings
 
@@ -172,8 +176,12 @@ src/
 │   ├── register-schema.ts # the sign-up rules, the same as the API's (copied from Medical Web)
 │   ├── session-storage.ts # the session in the Keychain or the Keystore
 │   └── types.ts           # the user and the session (copied from Medical Web)
+├── catalog/
+│   ├── catalog.ts         # the schemas of services and doctors (adapted from Medical Web)
+│   └── format.ts          # a service's duration in the app's language
 ├── components/
 │   ├── api-status.tsx     # says whether the service is available, with a button to try again
+│   ├── catalog-status.tsx # what a catalog list says while loading, when it fails or when it is empty
 │   ├── session-expiry-dialog.tsx # the warning that the session is about to end
 │   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group, switch
 ├── config/
@@ -185,18 +193,22 @@ src/
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # the Account tab: signing in and creating an account, or the account
+│   ├── home-navigator.tsx # the Home tab: the clinic, its services and its doctors
 │   └── app-navigator.tsx  # the tab bar (Home, Account, Settings) in the theme's colors
 ├── preferences/
 │   └── preferences.ts     # the chosen theme and language, saved on the phone (AsyncStorage)
 ├── screens/
 │   ├── account-screen.tsx # who is signed in, and signing out
-│   ├── home-screen.tsx    # the clinic and the service status
+│   ├── doctors-screen.tsx # the doctors, filtered by service
+│   ├── home-screen.tsx    # the clinic, the service status and the ways to the catalog and the account
 │   ├── register-screen.tsx # creating a patient account
+│   ├── services-screen.tsx # the services and how long each one lasts
 │   ├── settings-screen.tsx # the theme and the language
 │   └── sign-in-screen.tsx # signing in
 ├── store/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
+│   ├── catalog-slice.ts   # the services and the doctors the API gave
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
 │   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
 │   ├── session-slice.ts   # starting, restoring, ending and expiring the session, and signing up (adapted from Medical Web)
@@ -224,7 +236,7 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 2. ~~Design system and languages: tokens from Medical Web, light and dark themes, accessible base components, Spanish and English~~ ✅
 3. ~~Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests, saved settings~~ ✅
 4. ~~Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry~~ ✅
-5. Public catalog: services and doctors
+5. ~~Public catalog: services and doctors~~ ✅
 6. Patient area: profile, booking, my appointments, access log
 7. Patient records: medical history and files
 8. Chat with the front desk, in real time
