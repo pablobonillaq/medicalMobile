@@ -1,0 +1,42 @@
+# The patient's appointments: the Appointments tab, one appointment, confirming it and cancelling it
+appId: com.medicalmobile
+name: Confirm and cancel an appointment
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: paciente@test.com
+      PASSWORD: '12345678'
+- assertVisible: Mi cuenta
+- tapOn:
+    id: tab-appointments
+# The upcoming appointment of the fake API (e2e/fake-api.mjs)
+- extendedWaitUntil:
+    visible:
+      id: appointment-0190a7b2-4444-7000-8000-000000000001
+    timeout: 15000
+- tapOn:
+    id: appointment-0190a7b2-4444-7000-8000-000000000001
+- extendedWaitUntil:
+    visible: .*hora de la Ciudad de México.*
+    timeout: 15000
+
+- scrollUntilVisible:
+    element:
+      id: appointment-confirm
+    direction: DOWN
+- tapOn:
+    id: appointment-confirm
+- assertVisible: Confirmamos tu asistencia.
+
+- scrollUntilVisible:
+    element:
+      id: appointment-cancel
+    direction: DOWN
+- tapOn:
+    id: appointment-cancel
+- assertVisible: ¿Cancelar esta cita?
+- tapOn:
+    id: cancel-confirm
+- assertVisible: Cancelamos tu cita.

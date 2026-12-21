@@ -6,11 +6,9 @@ import {
   type Doctor,
   type Service,
 } from '@/catalog/catalog'
+import type { LoadStatus } from './load-status'
 
-// idle: not asked yet. failed: the API could not be reached, failed or answered something
-// unexpected; the items of the last answer are kept, so a failed refresh hides nothing
-export type LoadStatus = 'idle' | 'loading' | 'loaded' | 'failed'
-
+// The items of the last answer are kept when a refresh fails, so it hides nothing
 type Loadable<T> = { items: T[]; status: LoadStatus }
 
 type CatalogState = { services: Loadable<Service>; doctors: Loadable<Doctor> }

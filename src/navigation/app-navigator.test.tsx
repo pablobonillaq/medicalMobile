@@ -40,14 +40,32 @@ describe('AppNavigator', () => {
       user: testPatient.user,
     })
     const { store } = await renderWithProviders(<AppNavigator />, { state: online })
-    // The saved session is read at launch
-    expect(await screen.findByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeOnTheScreen()
+    // The saved session is read at launch: a patient's, with the Appointments tab
+    expect(await screen.findByRole('button', { name: 'Citas, pestaña 2 de 4' })).toBeOnTheScreen()
 
     await act(() => store.dispatch(expiryWarned()))
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar sesión de nuevo' }))
 
     expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
     expect(await screen.findByLabelText('Correo electrónico')).toBeOnTheScreen()
+  })
+
+  it('gives a patient the Appointments tab, and takes it away with the session', async () => {
+    await saveSession({
+      token: testPatient.token,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      user: testPatient.user,
+    })
+    const { store } = await renderWithProviders(<AppNavigator />, { state: online })
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Citas, pestaña 2 de 4' }))
+    expect(await screen.findByRole('header', { name: 'Mis citas' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Ajustes, pestaña 4 de 4' })).toBeOnTheScreen()
+
+    await act(() => store.dispatch(sessionExpired()))
+
+    expect(screen.queryByRole('button', { name: /^Citas/ })).not.toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Cuenta, pestaña 2 de 3' })).toBeSelected()
   })
 
   it('takes a visitor from the home screen to creating an account or signing in', async () => {

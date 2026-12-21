@@ -6,9 +6,17 @@ import { apiStatusSlice } from './api-status-slice'
 import { sessionSlice } from './session-slice'
 import { sessionExpirySaga } from './session-expiry-saga'
 import { catalogSlice } from './catalog-slice'
+import { appointmentChangesSlice } from './appointment-changes-slice'
+import { myAppointmentsSlice } from './my-appointments-slice'
 
 // As in medical-web: each slice keeps its state under its own name (state.apiStatus)
-const rootReducer = combineSlices(apiStatusSlice, sessionSlice, catalogSlice)
+const rootReducer = combineSlices(
+  apiStatusSlice,
+  sessionSlice,
+  catalogSlice,
+  myAppointmentsSlice,
+  appointmentChangesSlice,
+)
 
 export type RootState = ReturnType<typeof rootReducer>
 

@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 5 completed (base setup, design system, languages, navigation, data, authentication and public catalog).
+> **Status:** in development. Phases 1 to 5 completed (base setup, design system, languages, navigation, data, authentication and public catalog). Phase 6 (patient area) in progress: my appointments done.
 
 ## Tech stack
 
@@ -119,11 +119,15 @@ As in Medical Web, a Redux Toolkit store holds what the screens share, with thun
 
 ## Navigation
 
-A tab bar at the bottom with **Home**, **Account** and **Settings** (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session. The Home tab has another one (`home-navigator.tsx`): the clinic, and from it its services and its doctors, which open with a header with their title and the back button.
+A tab bar at the bottom with **Home**, **Account** and **Settings**, and **Appointments** with a patient's session (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session. The Home tab has another one (`home-navigator.tsx`): the clinic, and from it its services and its doctors, which open with a header with their title and the back button. The Appointments tab (`appointments-navigator.tsx`) opens each appointment the same way.
 
 ## Catalog
 
 The clinic's services, with how long each one lasts, and its doctors, with their specialty, license number and the services they offer, as in Medical Web: the same Zod schemas (`src/catalog`, adapted from it) keep only what the screens show. Each service leads to its doctors, and the doctors are filtered by service without asking the API anything else; a screen reader hears how many are left. They are read once when each screen opens and again on pull to refresh; if the API fails, the screen says so with a button to try again and keeps what it had. The clinic writes its catalog in Spanish: with the app in English, those texts are marked as Spanish so screen readers pronounce them right.
+
+## Appointments
+
+With a patient's session, the **Appointments** tab shows their appointments as Medical Web does: the upcoming ones, the nearest first, and the past ones, the latest first and 10 at a time. Each appointment is a button that a screen reader reads in full (date and time, service, doctor and status) and opens its details: what, with whom and when, always at the clinic's time (Mexico City), wherever the phone is. From there the patient confirms their attendance or cancels the appointment, with an optional reason, in a dialog that asks for confirmation; with less than 2 hours' notice, the app explains that they need to call the clinic. The rules are Medical Web's (`src/appointments/rules.ts`, copied from it) and the API checks them again. When the session is closed or expires, the app forgets the appointments it read.
 
 ## Settings
 
@@ -171,6 +175,10 @@ src/
 │   └── client.ts          # apiRequest() and ApiError: JSON requests to the API, with the session token
 ├── app/
 │   └── App.tsx            # root of the app: store, safe area, saved theme and language, status bar and navigation
+├── appointments/
+│   ├── format.ts          # an appointment's date and time, at the clinic's time (copied from Medical Web)
+│   ├── rules.ts           # what the patient may do with an appointment now (copied from Medical Web)
+│   └── types.ts           # appointments as the API gives them (copied from Medical Web)
 ├── auth/
 │   ├── login-schema.ts    # the sign-in rules (copied from Medical Web)
 │   ├── register-schema.ts # the sign-up rules, the same as the API's (copied from Medical Web)
@@ -181,10 +189,13 @@ src/
 │   └── format.ts          # a service's duration in the app's language
 ├── components/
 │   ├── api-status.tsx     # says whether the service is available, with a button to try again
-│   ├── catalog-status.tsx # what a catalog list says while loading, when it fails or when it is empty
+│   ├── appointment-card.tsx # an appointment as a button that opens it: date, time, service, doctor and status
+│   ├── appointment-status-badge.tsx # an appointment's status, in words and color (copied from Medical Web)
+│   ├── list-status.tsx    # what a list from the API says while loading, when it fails or when it is empty
 │   ├── session-expiry-dialog.tsx # the warning that the session is about to end
-│   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group, switch
+│   └── ui/                # accessible base components: text, button, text field, alert, badge, card, screen, choice group, switch, dialog
 ├── config/
+│   ├── clinic.ts          # the clinic's time zone and the notice to change an appointment (copied from Medical Web)
 │   └── env.ts             # where the app finds the API
 ├── i18n/
 │   ├── config.ts          # the languages (copied from Medical Web)
@@ -193,12 +204,15 @@ src/
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # the Account tab: signing in and creating an account, or the account
+│   ├── appointments-navigator.tsx # the Appointments tab: the patient's appointments and each one
 │   ├── home-navigator.tsx # the Home tab: the clinic, its services and its doctors
-│   └── app-navigator.tsx  # the tab bar (Home, Account, Settings) in the theme's colors
+│   └── app-navigator.tsx  # the tab bar (Home, Appointments, Account, Settings) in the theme's colors
 ├── preferences/
 │   └── preferences.ts     # the chosen theme and language, saved on the phone (AsyncStorage)
 ├── screens/
 │   ├── account-screen.tsx # who is signed in, and signing out
+│   ├── appointment-screen.tsx # one appointment: its details, confirming and cancelling
+│   ├── appointments-screen.tsx # the upcoming and the past appointments
 │   ├── doctors-screen.tsx # the doctors, filtered by service
 │   ├── home-screen.tsx    # the clinic, the service status and the ways to the catalog and the account
 │   ├── register-screen.tsx # creating a patient account
@@ -208,8 +222,11 @@ src/
 ├── store/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
+│   ├── appointment-changes-slice.ts # confirming and cancelling an appointment (copied from Medical Web)
 │   ├── catalog-slice.ts   # the services and the doctors the API gave
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
+│   ├── load-status.ts     # the state of something read from the API
+│   ├── my-appointments-slice.ts # the patient's appointments: upcoming, past by pages and the open one
 │   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
 │   ├── session-slice.ts   # starting, restoring, ending and expiring the session, and signing up (adapted from Medical Web)
 │   ├── store.ts           # makeStore(): the slices and the sagas

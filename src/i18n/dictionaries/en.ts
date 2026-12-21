@@ -1267,6 +1267,7 @@ export const en: Dictionary = {
   mobile: {
     tabs: {
       home: 'Home',
+      appointments: 'Appointments',
       account: 'Account',
       settings: 'Settings',
       position: '{label}, tab, {index} of {count}',

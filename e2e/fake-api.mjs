@@ -65,6 +65,82 @@ const sessionUser = (request) => {
   return accounts.get(sessions.get(token))?.user
 }
 
+// The appointments of the fictitious patient: one a week ahead at 9:00 at the clinic (15:00 UTC)
+// and one in the past. Changes stay while the fake API runs
+const appointmentOf = (id, startsAt, service, doctor, status) => ({
+  id,
+  status,
+  startsAt,
+  endsAt: new Date(Date.parse(startsAt) + service.durationMinutes * 60_000).toISOString(),
+  notes: null,
+  service: { id: service.id, name: service.name, durationMinutes: service.durationMinutes },
+  doctor: {
+    id: doctor.id,
+    firstName: doctor.firstName,
+    lastName: doctor.lastName,
+    specialty: doctor.specialty,
+  },
+  patient: { id: 'patient-1', firstName: 'Ana', lastName: 'López', phone: '+525512345678' },
+})
+const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
+const appointments = [
+  appointmentOf(
+    '0190a7b2-4444-7000-8000-000000000001',
+    `${inAWeek}T15:00:00.000Z`,
+    services[3],
+    doctors[2],
+    'scheduled',
+  ),
+  appointmentOf(
+    '0190a7b2-4444-7000-8000-000000000002',
+    '2026-11-20T16:00:00.000Z',
+    services[0],
+    doctors[0],
+    'completed',
+  ),
+]
+
+// The patient's own appointments only, as the API: anyone else gets none
+const myAppointment = (request, id) =>
+  sessionUser(request)?.email === 'paciente@test.com'
+    ? appointments.find((appointment) => appointment.id === id)
+    : undefined
+
+// Routes with an id in the path
+const routesWithId = [
+  {
+    method: 'GET',
+    path: /^\/appointments\/([^/]+)$/,
+    handler: (request, id) => {
+      const appointment = myAppointment(request, id)
+      return appointment
+        ? answer(200, { appointment })
+        : answer(404, { error: 'Appointment not found' })
+    },
+  },
+  {
+    method: 'PATCH',
+    path: /^\/appointments\/([^/]+)\/status$/,
+    handler: (request, id, { status } = {}) => {
+      const appointment = myAppointment(request, id)
+      if (!appointment) return answer(404, { error: 'Appointment not found' })
+      if (appointment.status !== 'scheduled') return answer(409, { error: 'Already changed' })
+      appointment.status = status
+      return answer(200, { appointment })
+    },
+  },
+  {
+    method: 'PATCH',
+    path: /^\/appointments\/([^/]+)\/cancel$/,
+    handler: (request, id) => {
+      const appointment = myAppointment(request, id)
+      if (!appointment) return answer(404, { error: 'Appointment not found' })
+      appointment.status = 'cancelled'
+      return answer(200, { appointment })
+    },
+  },
+]
+
 const routes = {
   'GET /health': () =>
     answer(200, {
@@ -77,6 +153,29 @@ const routes = {
   // The public catalog
   'GET /services': () => answer(200, { services }),
   'GET /doctors': () => answer(200, { doctors }),
+
+  // The patient's appointments: from= the upcoming ones, to= the past ones, in pages
+  'GET /appointments': (request) => {
+    const query = new URL(request.url, 'http://localhost').searchParams
+    const from = query.get('from')
+    const to = query.get('to')
+    const page = Number(query.get('page') ?? 1)
+    const pageSize = Number(query.get('pageSize') ?? 20)
+    const mine = sessionUser(request)?.email === 'paciente@test.com' ? appointments : []
+    const matching = mine
+      .filter(({ startsAt }) => (!from || startsAt >= from) && (!to || startsAt < to))
+      .sort((a, b) =>
+        query.get('order') === 'desc'
+          ? b.startsAt.localeCompare(a.startsAt)
+          : a.startsAt.localeCompare(b.startsAt),
+      )
+    return answer(200, {
+      appointments: matching.slice((page - 1) * pageSize, page * pageSize),
+      page,
+      pageSize,
+      total: matching.length,
+    })
+  },
 
   // The mobile app's sign-in: the token in the body, not to be cached
   'POST /auth/token': (_request, { email, password }) => {
@@ -120,9 +219,17 @@ const readJson = async (request) => {
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost')
   const route = routes[`${request.method} ${pathname}`]
+  const withId = routesWithId
+    .map(({ method, path, handler }) => ({
+      handler,
+      match: method === request.method && path.exec(pathname),
+    }))
+    .find(({ match }) => match)
   const { status, body, headers } = route
     ? await route(request, await readJson(request))
-    : answer(404, { error: 'Not found' })
+    : withId
+      ? withId.handler(request, decodeURIComponent(withId.match[1]), await readJson(request))
+      : answer(404, { error: 'Not found' })
   // Says that this is the fake API, so the tests never run against the real one by mistake
   response.writeHead(status, {
     'Content-Type': 'application/json',

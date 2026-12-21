@@ -12,8 +12,9 @@ import { Platform } from 'react-native'
 import { SettingsScreen } from '@/screens/settings-screen'
 import { SessionExpiryDialog } from '@/components/session-expiry-dialog'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { restoreSession, selectExpiryStatus } from '@/store/session-slice'
+import { restoreSession, selectExpiryStatus, selectSessionUser } from '@/store/session-slice'
 import { AccountNavigator, type AccountStackParamList } from './account-navigator'
+import { AppointmentsNavigator, type AppointmentsStackParamList } from './appointments-navigator'
 import { HomeNavigator, type HomeStackParamList } from './home-navigator'
 import { useI18n } from '@/i18n/i18n'
 import { useTheme } from '@/theme/theme'
@@ -22,11 +23,11 @@ import type { Colors, ColorScheme } from '@/theme/tokens'
 // The screens of the tab bar, and the parameters each one takes
 export type TabParamList = {
   HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined
+  // Patients only
+  AppointmentsTab: NavigatorScreenParams<AppointmentsStackParamList> | undefined
   AccountTab: NavigatorScreenParams<AccountStackParamList> | undefined
   Settings: undefined
 }
-
-const TAB_COUNT = 3
 
 // For what happens outside the screens: the session's warning and its end take the person to the
 // Account tab, wherever they are
@@ -53,13 +54,16 @@ export const navigationTheme = (scheme: ColorScheme, colors: Colors): Navigation
   }
 }
 
-// The app's navigation: a tab bar with the home screen, the account and the settings. Each screen
-// shows its own title, so the tabs have no header. At launch it reads the saved session
+// The app's navigation: a tab bar with the home screen, the account and the settings, and the
+// appointments for a signed-in patient. Each screen shows its own title, so the tabs have no
+// header. At launch it reads the saved session
 export function AppNavigator() {
   const { t } = useI18n()
   const { scheme, colors } = useTheme()
   const dispatch = useAppDispatch()
   const expiry = useAppSelector(selectExpiryStatus)
+  const patient = useAppSelector(selectSessionUser)?.role === 'patient'
+  const tabCount = patient ? 4 : 3
 
   useEffect(() => {
     dispatch(restoreSession())
@@ -80,7 +84,7 @@ export function AppNavigator() {
       ios: t.mobile.tabs.position
         .replace('{label}', label)
         .replace('{index}', String(index))
-        .replace('{count}', String(TAB_COUNT)),
+        .replace('{count}', String(tabCount)),
     }),
   })
 
@@ -102,15 +106,22 @@ export function AppNavigator() {
           component={HomeNavigator}
           options={tab(t.mobile.tabs.home, 1, 'tab-home')}
         />
+        {patient && (
+          <Tab.Screen
+            name="AppointmentsTab"
+            component={AppointmentsNavigator}
+            options={tab(t.mobile.tabs.appointments, 2, 'tab-appointments')}
+          />
+        )}
         <Tab.Screen
           name="AccountTab"
           component={AccountNavigator}
-          options={tab(t.mobile.tabs.account, 2, 'tab-account')}
+          options={tab(t.mobile.tabs.account, tabCount - 1, 'tab-account')}
         />
         <Tab.Screen
           name="Settings"
           component={SettingsScreen}
-          options={tab(t.mobile.tabs.settings, 3, 'tab-settings')}
+          options={tab(t.mobile.tabs.settings, tabCount, 'tab-settings')}
         />
       </Tab.Navigator>
       <SessionExpiryDialog onSignInAgain={toAccount} />

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { myAppointments } from './appointments'
 import { doctors, services } from './catalog'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
@@ -59,4 +60,41 @@ export const handlers = [
   // The public catalog
   http.get('*/services', () => HttpResponse.json({ services })),
   http.get('*/doctors', () => HttpResponse.json({ doctors })),
+
+  // The fictitious patient's appointments: from= the upcoming ones, to= the past ones, in pages
+  http.get('*/appointments', ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const from = query.get('from')
+    const to = query.get('to')
+    const page = Number(query.get('page') ?? 1)
+    const pageSize = Number(query.get('pageSize') ?? 20)
+    const matching = myAppointments
+      .filter(({ startsAt }) => (from ? startsAt >= from : true) && (to ? startsAt < to : true))
+      .sort((a, b) =>
+        query.get('order') === 'desc'
+          ? b.startsAt.localeCompare(a.startsAt)
+          : a.startsAt.localeCompare(b.startsAt),
+      )
+    return HttpResponse.json({
+      appointments: matching.slice((page - 1) * pageSize, page * pageSize),
+      page,
+      pageSize,
+      total: matching.length,
+    })
+  }),
+  http.get('*/appointments/:id', ({ params }) => {
+    const appointment = myAppointments.find(({ id }) => id === params.id)
+    return appointment
+      ? HttpResponse.json({ appointment })
+      : HttpResponse.json({ error: 'Appointment not found' }, { status: 404 })
+  }),
+  http.patch('*/appointments/:id/status', async ({ params, request }) => {
+    const { status } = (await request.json()) as { status: string }
+    const appointment = myAppointments.find(({ id }) => id === params.id)
+    return HttpResponse.json({ appointment: { ...appointment, status } })
+  }),
+  http.patch('*/appointments/:id/cancel', ({ params }) => {
+    const appointment = myAppointments.find(({ id }) => id === params.id)
+    return HttpResponse.json({ appointment: { ...appointment, status: 'cancelled' } })
+  }),
 ]

@@ -3,11 +3,11 @@ import { Alert } from '@/components/ui/alert'
 import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n/i18n'
-import type { LoadStatus } from '@/store/catalog-slice'
+import type { LoadStatus } from '@/store/load-status'
 import { useTheme } from '@/theme/theme'
 import { space } from '@/theme/tokens'
 
-type CatalogStatusProps = {
+type ListStatusProps = {
   status: LoadStatus
   // Whether there is nothing to show yet
   empty: boolean
@@ -15,9 +15,9 @@ type CatalogStatusProps = {
   onRetry: () => void
 }
 
-// What a list of the catalog says when it has no items to show, or could not be refreshed:
-// loading (the first time), the API failing (with a button to try again) or an empty catalog
-export function CatalogStatus({ status, empty, labels, onRetry }: CatalogStatusProps) {
+// What a list read from the API says when it has no items to show, or could not be refreshed:
+// loading (the first time), the API failing (with a button to try again) or an empty list
+export function ListStatus({ status, empty, labels, onRetry }: ListStatusProps) {
   const { t } = useI18n()
   const { colors } = useTheme()
 

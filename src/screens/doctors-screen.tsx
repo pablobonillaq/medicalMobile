@@ -2,7 +2,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { CATALOG_LANGUAGE, type Doctor } from '@/catalog/catalog'
-import { CatalogStatus } from '@/components/catalog-status'
+import { ListStatus } from '@/components/list-status'
 import { AppText } from '@/components/ui/app-text'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -67,7 +67,7 @@ export function DoctorsScreen({ route }: DoctorsScreenProps) {
       testID="doctors-screen"
     >
       <AppText variant="muted">{labels.intro}</AppText>
-      <CatalogStatus
+      <ListStatus
         status={doctors.status}
         empty={doctors.items.length === 0}
         labels={labels}

@@ -1271,6 +1271,7 @@ export const es = {
   mobile: {
     tabs: {
       home: 'Inicio',
+      appointments: 'Citas',
       account: 'Cuenta',
       settings: 'Ajustes',
       // What VoiceOver says of each tab: "Inicio, pestaña 1 de 3"

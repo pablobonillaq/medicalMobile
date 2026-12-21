@@ -2,7 +2,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useEffect } from 'react'
 import { CATALOG_LANGUAGE } from '@/catalog/catalog'
 import { formatMinutes } from '@/catalog/format'
-import { CatalogStatus } from '@/components/catalog-status'
+import { ListStatus } from '@/components/list-status'
 import { AppText } from '@/components/ui/app-text'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -39,7 +39,7 @@ export function ServicesScreen({ navigation }: ServicesScreenProps) {
       testID="services-screen"
     >
       <AppText variant="muted">{labels.intro}</AppText>
-      <CatalogStatus status={status} empty={items.length === 0} labels={labels} onRetry={refresh} />
+      <ListStatus status={status} empty={items.length === 0} labels={labels} onRetry={refresh} />
       {items.map((service) => (
         <Card key={service.id}>
           <AppText variant="heading" accessibilityLanguage={catalogLang}>
