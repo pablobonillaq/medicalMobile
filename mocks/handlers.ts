@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import type { BookingValues } from '@/store/booking-slice'
 import { availabilityOn, bookedAppointment, myAppointments } from './appointments'
 import { doctors, services } from './catalog'
+import { testAccessLog, testProfile } from './patients'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
 export const testPatient = {
@@ -119,4 +120,17 @@ export const handlers = [
       appointment: { ...appointment, startsAt, endsAt, status: 'scheduled' },
     })
   }),
+
+  // The patient's profile, and who opened their record
+  http.get('*/patients/me', () => HttpResponse.json({ patient: testProfile })),
+  http.get('*/patients/me/access-log', () => HttpResponse.json(testAccessLog)),
+  http.patch('*/patients/:id', async ({ request }) =>
+    HttpResponse.json({
+      patient: {
+        ...testProfile,
+        ...((await request.json()) as object),
+        updatedAt: new Date().toISOString(),
+      },
+    }),
+  ),
 ]

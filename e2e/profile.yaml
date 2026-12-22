@@ -1,0 +1,47 @@
+# The patient's profile: changing it, and who of the staff opened their record. Plain ASCII
+# text: adb, which Maestro types through on Android, does not type every accented letter
+appId: com.medicalmobile
+name: Change the profile and see who opened the record
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: paciente@test.com
+      PASSWORD: '12345678'
+- assertVisible: Mi cuenta
+- tapOn:
+    id: account-profile
+
+# The profile of the fake API (e2e/fake-api.mjs)
+- extendedWaitUntil:
+    visible:
+      id: profile-lastName
+    timeout: 15000
+- tapOn:
+    id: profile-lastName
+- eraseText
+- inputText: Lopez Ruiz
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: profile-submit
+    direction: DOWN
+- tapOn:
+    id: profile-submit
+- scrollUntilVisible:
+    element:
+      text: Guardamos tus cambios.
+    direction: UP
+- assertVisible: Lopez Ruiz
+
+- scrollUntilVisible:
+    element:
+      id: profile-access-log
+    direction: DOWN
+- tapOn:
+    id: profile-access-log
+- extendedWaitUntil:
+    visible: Ana Garay · Médico
+    timeout: 15000
+- assertVisible: Intentó abrir una nota clínica sin permiso

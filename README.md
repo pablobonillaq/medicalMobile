@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 5 completed (base setup, design system, languages, navigation, data, authentication and public catalog). Phase 6 (patient area) in progress: my appointments, booking and rescheduling done.
+> **Status:** in development. Phases 1 to 6 completed (base setup, design system, languages, navigation, data, authentication, public catalog and patient area).
 
 ## Tech stack
 
@@ -119,7 +119,7 @@ As in Medical Web, a Redux Toolkit store holds what the screens share, with thun
 
 ## Navigation
 
-A tab bar at the bottom with **Home**, **Account** and **Settings**, and **Appointments** with a patient's session (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session. The Home tab has another one (`home-navigator.tsx`): the clinic, and from it its services and its doctors, which open with a header with their title and the back button. The Appointments tab (`appointments-navigator.tsx`) opens each appointment, booking one and moving it to another date or time the same way.
+A tab bar at the bottom with **Home**, **Account** and **Settings**, and **Appointments** with a patient's session (`src/navigation/app-navigator.tsx`), in the theme's colors: React Navigation gets the app's tokens instead of its own themes. Each screen shows its own title, so the tabs have no header. VoiceOver names each tab in the app's language ("Home, tab, 1 of 3"); on Android, TalkBack says it from the tab role. The Account tab has its own stack of screens (`account-navigator.tsx`): signed out, signing in and creating an account; signed in, the account and, for a patient, their profile and the access log of their record, which open with a header. React Navigation switches between them when the session starts or ends, so the back button never returns to a screen of the previous session. The Home tab has another one (`home-navigator.tsx`): the clinic, and from it its services and its doctors, which open with a header with their title and the back button. The Appointments tab (`appointments-navigator.tsx`) opens each appointment, booking one and moving it to another date or time the same way.
 
 ## Catalog
 
@@ -130,6 +130,10 @@ The clinic's services, with how long each one lasts, and its doctors, with their
 With a patient's session, the **Appointments** tab shows their appointments as Medical Web does: the upcoming ones, the nearest first, and the past ones, the latest first and 10 at a time. Each appointment is a button that a screen reader reads in full (date and time, service, doctor and status) and opens its details: what, with whom and when, always at the clinic's time (Mexico City), wherever the phone is. From there the patient confirms their attendance or cancels the appointment, with an optional reason, in a dialog that asks for confirmation; with less than 2 hours' notice, the app explains that they need to call the clinic. The rules are Medical Web's (`src/appointments/rules.ts`, copied from it) and the API checks them again. When the session is closed or expires, the app forgets the appointments it read.
 
 **Book appointment** follows Medical Web's steps on a single screen: the service, then a doctor who offers it and the day, and finally one of their free times, with optional notes for the doctor. Each step appears once the one before it has an answer, and changing the service, the doctor or the day forgets what was chosen after it. Instead of a calendar, days are chosen a week at a time, from today to 90 days ahead (`day-picker.tsx`): each day is a radio button with a short label ("Tue, Dec 22") and the screen reader says the whole date. The times are asked of the API each time the day changes (`availability-slice.ts`), and if the person changes the day before the API answers, the earlier answer is dropped. **Change date or time** uses the same steps with the same doctor and service: it starts on the appointment's day and does not offer its current time (`slot-picker.tsx`). If someone took the time first, the app explains it and asks for the times again. After booking or moving the appointment, its details open with a notice that it went well, and the list already shows it in its place by date.
+
+## Profile
+
+From **Account**, a patient opens **My profile**: their contact details and how they want the reminders of their appointments, with the same fields and rules as Medical Web (`src/patients/profile-schema.ts`, copied from it). The phone shows its 10 digits, though the API keeps it with +52. After saving, the form is filled again with what the API gave back. From there, **See who opened my record** shows who of the staff opened or changed their record, the latest first and 20 at a time, at the clinic's time: the doctors' names and only the role of other staff, as the API gives them. When the session is closed or expires, the app forgets the profile and the access log.
 
 ## Settings
 
@@ -211,15 +215,20 @@ src/
 │   ├── appointments-navigator.tsx # the Appointments tab: the patient's appointments, each one, booking and moving
 │   ├── home-navigator.tsx # the Home tab: the clinic, its services and its doctors
 │   └── app-navigator.tsx  # the tab bar (Home, Appointments, Account, Settings) in the theme's colors
+├── patients/
+│   ├── profile-schema.ts  # the profile's rules (copied from Medical Web)
+│   └── types.ts           # the profile and the accesses to the record (copied from Medical Web)
 ├── preferences/
 │   └── preferences.ts     # the chosen theme and language, saved on the phone (AsyncStorage)
 ├── screens/
-│   ├── account-screen.tsx # who is signed in, and signing out
+│   ├── access-log-screen.tsx # who of the staff opened or changed the patient's record
+│   ├── account-screen.tsx # who is signed in, their profile (patients) and signing out
 │   ├── appointment-screen.tsx # one appointment: its details, confirming and cancelling
 │   ├── appointments-screen.tsx # the upcoming and the past appointments
 │   ├── book-screen.tsx    # booking an appointment: service, doctor and day, and time
 │   ├── doctors-screen.tsx # the doctors, filtered by service
 │   ├── home-screen.tsx    # the clinic, the service status and the ways to the catalog and the account
+│   ├── profile-screen.tsx # the patient's profile: contact details and reminders
 │   ├── register-screen.tsx # creating a patient account
 │   ├── reschedule-screen.tsx # moving an appointment to another date or time
 │   ├── services-screen.tsx # the services and how long each one lasts
@@ -227,6 +236,7 @@ src/
 │   └── sign-in-screen.tsx # signing in
 ├── store/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
+│   ├── access-log-slice.ts # the accesses to the patient's record, by pages
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
 │   ├── appointment-changes-slice.ts # confirming and cancelling an appointment (copied from Medical Web)
 │   ├── availability-slice.ts # a doctor's free times on a day
@@ -235,6 +245,7 @@ src/
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
 │   ├── load-status.ts     # the state of something read from the API
 │   ├── my-appointments-slice.ts # the patient's appointments: upcoming, past by pages and the open one
+│   ├── profile-slice.ts   # reading and saving the patient's profile (adapted from Medical Web)
 │   ├── reschedule-slice.ts # moving an appointment to another date or time (copied from Medical Web)
 │   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
 │   ├── session-slice.ts   # starting, restoring, ending and expiring the session, and signing up (adapted from Medical Web)
@@ -263,7 +274,7 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 3. ~~Navigation and data: React Navigation, Redux Toolkit with sagas, API client, MSW in the tests, saved settings~~ ✅
 4. ~~Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry~~ ✅
 5. ~~Public catalog: services and doctors~~ ✅
-6. Patient area: profile, booking, my appointments, access log
+6. ~~Patient area: profile, booking, my appointments, access log~~ ✅
 7. Patient records: medical history and files
 8. Chat with the front desk, in real time
 9. Doctor area: agenda, weekly schedule and time off

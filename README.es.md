@@ -9,7 +9,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 5 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación y catálogo público). Fase 6 (área del paciente) en curso: mis citas, agendar y reprogramar listos.
+> **Estado:** en desarrollo. Fases 1 a 6 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación, catálogo público y área del paciente).
 
 ## Tecnologías
 
@@ -119,7 +119,7 @@ Como en Medical Web, un store de Redux Toolkit guarda lo que comparten las panta
 
 ## Navegación
 
-Una barra de pestañas abajo con **Inicio**, **Cuenta** y **Ajustes**, y **Citas** con la sesión de un paciente (`src/navigation/app-navigator.tsx`), en los colores del tema: React Navigation recibe los tokens de la app en lugar de sus temas propios. Cada pantalla muestra su propio título, así que las pestañas no tienen encabezado. VoiceOver nombra cada pestaña en el idioma de la app ("Inicio, pestaña 1 de 3"); en Android, TalkBack lo dice a partir del rol de pestaña. La pestaña Cuenta tiene su propia pila de pantallas (`account-navigator.tsx`): sin sesión, iniciar sesión y crear cuenta; con sesión, la cuenta. React Navigation cambia entre ellas cuando la sesión empieza o termina, así que el botón de atrás nunca regresa a una pantalla de la sesión anterior. La pestaña Inicio tiene otra (`home-navigator.tsx`): la clínica, y desde ahí sus servicios y sus médicos, que se abren con un encabezado con su título y el botón de atrás. La pestaña Citas (`appointments-navigator.tsx`) abre de la misma forma cada cita, agendar una y cambiarla de fecha u hora.
+Una barra de pestañas abajo con **Inicio**, **Cuenta** y **Ajustes**, y **Citas** con la sesión de un paciente (`src/navigation/app-navigator.tsx`), en los colores del tema: React Navigation recibe los tokens de la app en lugar de sus temas propios. Cada pantalla muestra su propio título, así que las pestañas no tienen encabezado. VoiceOver nombra cada pestaña en el idioma de la app ("Inicio, pestaña 1 de 3"); en Android, TalkBack lo dice a partir del rol de pestaña. La pestaña Cuenta tiene su propia pila de pantallas (`account-navigator.tsx`): sin sesión, iniciar sesión y crear cuenta; con sesión, la cuenta y, para un paciente, su perfil y el registro de accesos a su expediente, que se abren con encabezado. React Navigation cambia entre ellas cuando la sesión empieza o termina, así que el botón de atrás nunca regresa a una pantalla de la sesión anterior. La pestaña Inicio tiene otra (`home-navigator.tsx`): la clínica, y desde ahí sus servicios y sus médicos, que se abren con un encabezado con su título y el botón de atrás. La pestaña Citas (`appointments-navigator.tsx`) abre de la misma forma cada cita, agendar una y cambiarla de fecha u hora.
 
 ## Catálogo
 
@@ -130,6 +130,10 @@ Los servicios de la clínica, con lo que dura cada uno, y sus médicos, con su e
 Con la sesión de un paciente, la pestaña **Citas** muestra sus citas como en Medical Web: las próximas, la más cercana primero, y las anteriores, la más reciente primero y de 10 en 10. Cada cita es un botón que un lector de pantalla lee completo (fecha y hora, servicio, médico y estado) y abre su detalle: qué, con quién y cuándo, siempre a la hora de la clínica (Ciudad de México), sin importar dónde esté el teléfono. Desde ahí el paciente confirma su asistencia o cancela la cita, con un motivo opcional, en un diálogo que pide confirmación; con menos de 2 horas de anticipación, la app explica que hay que llamar a la clínica. Las reglas son las de Medical Web (`src/appointments/rules.ts`, copiado de ahí) y la API las vuelve a revisar. Al cerrar o expirar la sesión, la app olvida las citas leídas.
 
 **Agendar cita** sigue los pasos de Medical Web en una sola pantalla: el servicio, después un médico que lo ofrece y el día, y al final uno de sus horarios libres, con notas opcionales para el médico. Cada paso aparece cuando el anterior tiene respuesta, y cambiar el servicio, el médico o el día olvida lo elegido después. En lugar de un calendario, los días se eligen una semana a la vez, desde hoy y hasta 90 días después (`day-picker.tsx`): cada día es un botón de opción con una etiqueta corta ("mar, 22 dic") y el lector de pantalla dice la fecha completa. Los horarios se piden a la API cada vez que cambia el día (`availability-slice.ts`), y si la persona cambia de día antes de que la API conteste, la respuesta anterior se descarta. **Cambiar fecha u hora** usa los mismos pasos con el mismo médico y servicio: empieza en el día de la cita y no ofrece su hora actual (`slot-picker.tsx`). Si alguien tomó el horario primero, la app lo explica y vuelve a pedir los horarios. Después de agendar o cambiar la cita, se abre su detalle con el aviso de que salió bien, y la lista ya la muestra en su lugar por fecha.
+
+## Perfil
+
+Desde **Cuenta**, un paciente abre **Mi perfil**: sus datos de contacto y cómo quiere recibir los recordatorios de sus citas, con los mismos campos y reglas que Medical Web (`src/patients/profile-schema.ts`, copiado de ahí). El teléfono se muestra con sus 10 dígitos, aunque la API lo guarda con +52. Al guardar, el formulario se vuelve a llenar con lo que devolvió la API. Desde ahí, **Ver quién consultó mi expediente** muestra quién del personal abrió o cambió su expediente, del más reciente al más antiguo y de 20 en 20, a la hora de la clínica: el nombre de los médicos y solo el rol del resto del personal, como lo devuelve la API. Al cerrar o expirar la sesión, la app olvida el perfil y los accesos.
 
 ## Ajustes
 
@@ -211,15 +215,20 @@ src/
 │   ├── appointments-navigator.tsx # la pestaña Citas: las citas del paciente, cada una, agendar y cambiar
 │   ├── home-navigator.tsx # la pestaña Inicio: la clínica, sus servicios y sus médicos
 │   └── app-navigator.tsx  # la barra de pestañas (Inicio, Citas, Cuenta, Ajustes) en los colores del tema
+├── patients/
+│   ├── profile-schema.ts  # las reglas del perfil (copiado de Medical Web)
+│   └── types.ts           # el perfil y los accesos al expediente (copiado de Medical Web)
 ├── preferences/
 │   └── preferences.ts     # el tema y el idioma elegidos, guardados en el teléfono (AsyncStorage)
 ├── screens/
-│   ├── account-screen.tsx # quién inició sesión, y cerrar sesión
+│   ├── access-log-screen.tsx # quién del personal abrió o cambió el expediente del paciente
+│   ├── account-screen.tsx # quién inició sesión, su perfil (pacientes) y cerrar sesión
 │   ├── appointment-screen.tsx # una cita: su detalle, confirmar y cancelar
 │   ├── appointments-screen.tsx # las citas próximas y las anteriores
 │   ├── book-screen.tsx    # agendar una cita: servicio, médico y día, y horario
 │   ├── doctors-screen.tsx # los médicos, filtrados por servicio
 │   ├── home-screen.tsx    # la clínica, el estado del servicio y los accesos al catálogo y a la cuenta
+│   ├── profile-screen.tsx # el perfil del paciente: datos de contacto y recordatorios
 │   ├── register-screen.tsx # crear una cuenta de paciente
 │   ├── reschedule-screen.tsx # cambiar una cita de fecha u hora
 │   ├── services-screen.tsx # los servicios y lo que dura cada uno
@@ -227,6 +236,7 @@ src/
 │   └── sign-in-screen.tsx # iniciar sesión
 ├── store/
 │   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
+│   ├── access-log-slice.ts # los accesos al expediente del paciente, por páginas
 │   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
 │   ├── appointment-changes-slice.ts # confirmar y cancelar una cita (copiado de Medical Web)
 │   ├── availability-slice.ts # los horarios libres de un médico en un día
@@ -235,6 +245,7 @@ src/
 │   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
 │   ├── load-status.ts     # el estado de algo que se lee de la API
 │   ├── my-appointments-slice.ts # las citas del paciente: próximas, anteriores por páginas y la abierta
+│   ├── profile-slice.ts   # leer y guardar el perfil del paciente (adaptado de Medical Web)
 │   ├── reschedule-slice.ts # cambiar una cita de fecha u hora (copiado de Medical Web)
 │   ├── session-expiry-saga.ts # cuenta el tiempo de la sesión: el aviso y el final (adaptado de Medical Web)
 │   ├── session-slice.ts   # iniciar, recuperar, cerrar y expirar la sesión, y crear cuenta (adaptado de Medical Web)
@@ -263,7 +274,7 @@ sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de c
 3. ~~Navegación y datos: React Navigation, Redux Toolkit con sagas, cliente de la API, MSW en las pruebas, ajustes guardados~~ ✅
 4. ~~Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración~~ ✅
 5. ~~Catálogo público: servicios y médicos~~ ✅
-6. Área del paciente: perfil, agendar, mis citas, registro de accesos
+6. ~~Área del paciente: perfil, agendar, mis citas, registro de accesos~~ ✅
 7. Expediente del paciente: historial médico y archivos
 8. Chat con recepción en tiempo real
 9. Área del médico: agenda, horario semanal y días libres

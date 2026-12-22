@@ -140,8 +140,69 @@ const isFreeSlot = (doctorId, startsAt) =>
   bookable(startsAt?.slice(0, 10)) &&
   slotsOn(startsAt.slice(0, 10), doctorId).some((slot) => slot.startsAt === startsAt)
 
+// The profile of each patient account by its email, as GET /patients/me answers it. Changes stay
+// while the fake API runs
+const profileOf = ({ email, firstName, lastName, phone, birthDate = '1990-05-21' }) => ({
+  id: randomUUID(),
+  firstName,
+  lastName,
+  birthDate,
+  phone: phone.startsWith('+') ? phone : `+52${phone.slice(-10)}`,
+  contactEmail: null,
+  email,
+  emailRemindersOptIn: true,
+  whatsappOptIn: false,
+  updatedAt: new Date().toISOString(),
+})
+const profiles = new Map([
+  [
+    'paciente@test.com',
+    profileOf({
+      email: 'paciente@test.com',
+      firstName: 'Ana',
+      lastName: 'López',
+      phone: '+525512345678',
+    }),
+  ],
+])
+const myProfile = (request) => profiles.get(sessionUser(request)?.email)
+
+// Who opened the test patient's record: a doctor, by name, and the front desk, by role only
+const accessLog = [
+  {
+    id: randomUUID(),
+    action: 'read',
+    resource: 'medical_history',
+    resourceId: null,
+    createdAt: '2026-11-20T16:05:00.000Z',
+    actor: { role: 'doctor', name: 'Ana Garay' },
+  },
+  {
+    id: randomUUID(),
+    action: 'denied',
+    resource: 'clinical_note',
+    resourceId: randomUUID(),
+    createdAt: '2026-11-19T21:30:00.000Z',
+    actor: { role: 'employee', name: null },
+  },
+]
+
 // Routes with an id in the path
 const routesWithId = [
+  // The patient's own profile only, with the fields the app sends (already checked by it)
+  {
+    method: 'PATCH',
+    path: /^\/patients\/([^/]+)$/,
+    handler: (request, id, values = {}) => {
+      const profile = myProfile(request)
+      if (!profile || profile.id !== id) return answer(403, { error: 'Forbidden' })
+      Object.assign(profile, values, {
+        phone: `+52${String(values.phone ?? profile.phone).slice(-10)}`,
+        updatedAt: new Date().toISOString(),
+      })
+      return answer(200, { patient: profile })
+    },
+  },
   {
     method: 'GET',
     path: /^\/appointments\/([^/]+)$/,
@@ -230,6 +291,18 @@ const routes = {
     })
   },
 
+  // The signed-in patient's profile, and who opened their record
+  'GET /patients/me': (request) => {
+    const patient = myProfile(request)
+    return patient ? answer(200, { patient }) : answer(403, { error: 'Forbidden' })
+  },
+  'GET /patients/me/access-log': (request) => {
+    const patient = myProfile(request)
+    if (!patient) return answer(403, { error: 'Forbidden' })
+    const entries = patient.email === 'paciente@test.com' ? accessLog : []
+    return answer(200, { entries, page: 1, pageSize: 20, total: entries.length })
+  },
+
   // The free times of a doctor for a service on a date
   'GET /availability': (request) => {
     if (!sessionUser(request)) return answer(401, { error: 'Authentication required' })
@@ -281,14 +354,19 @@ const routes = {
   },
 
   // A patient account. The form already checked the fields; only the email must be new
-  'POST /auth/register': (_request, { email, password, firstName, lastName, phone } = {}) => {
-    if (!email || !password || !firstName || !lastName) {
+  'POST /auth/register': (
+    _request,
+    { email, password, firstName, lastName, phone, birthDate } = {},
+  ) => {
+    if (!email || !password || !firstName || !lastName || !phone) {
       return answer(400, { error: 'Invalid request data' })
     }
     if (accounts.has(email)) return answer(409, { error: 'Email is already registered' })
     const user = { id: randomUUID(), email, role: 'patient', active: true }
     accounts.set(email, { user, password })
-    return answer(201, { patient: { id: randomUUID(), firstName, lastName, phone, email } })
+    const patient = profileOf({ email, firstName, lastName, phone, birthDate })
+    profiles.set(email, patient)
+    return answer(201, { patient })
   },
 }
 
