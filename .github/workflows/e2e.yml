@@ -8,6 +8,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  # The Maestro version the flows pass with, also on the computers that run them: the install
+  # script gives the latest one otherwise, and a new release can change how flows run in CI
+  MAESTRO_VERSION: 2.14.0
+
 jobs:
   android:
     name: Maestro on Android
@@ -36,10 +41,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The version in MAESTRO_VERSION, which the install script reads
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
 
       # Only for the emulator's processor: a quarter of the native build
       - name: Build the app
@@ -84,3 +91,4 @@ jobs:
           path: |
             artifacts/
             metro.log
+            ~/.maestro/tests/
