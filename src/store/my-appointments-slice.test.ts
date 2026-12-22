@@ -2,6 +2,7 @@ import { pastAppointment, upcomingAppointment } from '@mocks/appointments'
 import { server } from '@mocks/node'
 import { http, HttpResponse } from 'msw'
 import { cancelAppointment, confirmAppointment } from './appointment-changes-slice'
+import { bookAppointment } from './booking-slice'
 import {
   fetchAppointment,
   fetchPast,
@@ -12,6 +13,7 @@ import {
   selectUpcoming,
 } from './my-appointments-slice'
 import { signOut } from './session-slice'
+import { rescheduleAppointment } from './reschedule-slice'
 import { makeStore } from './store'
 
 describe('my appointments slice', () => {
@@ -163,6 +165,40 @@ describe('my appointments slice', () => {
     await store.dispatch(cancelAppointment({ id: pastAppointment.id }))
     expect(selectPast(store.getState()).items[0].status).toBe('cancelled')
     expect(selectCurrentAppointment(store.getState()).item?.status).toBe('confirmed')
+  })
+
+  it('adds a new appointment among the upcoming ones by date, and moves one to its new time', async () => {
+    const store = makeStore()
+    await store.dispatch(fetchUpcoming())
+    const sooner = '2030-11-20T15:00:00.000Z'
+
+    const booked = await store.dispatch(
+      bookAppointment({
+        doctorId: upcomingAppointment.doctor.id,
+        serviceId: upcomingAppointment.service.id,
+        startsAt: sooner,
+      }),
+    )
+    const newId = (booked.payload as { id: string }).id
+    expect(selectUpcoming(store.getState()).items.map(({ id }) => id)).toEqual([
+      newId,
+      upcomingAppointment.id,
+    ])
+    expect(selectCurrentAppointment(store.getState())).toMatchObject({
+      item: { id: newId },
+      status: 'loaded',
+    })
+
+    await store.dispatch(
+      rescheduleAppointment({ id: upcomingAppointment.id, startsAt: '2030-11-19T15:00:00.000Z' }),
+    )
+    expect(selectUpcoming(store.getState()).items.map(({ id }) => id)).toEqual([
+      upcomingAppointment.id,
+      newId,
+    ])
+    expect(selectCurrentAppointment(store.getState()).item?.startsAt).toBe(
+      '2030-11-19T15:00:00.000Z',
+    )
   })
 
   it('forgets everything when the session ends', async () => {

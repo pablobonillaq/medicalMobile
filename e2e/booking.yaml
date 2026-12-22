@@ -1,0 +1,81 @@
+# Booking an appointment in three steps, then moving it to another time of the same day
+appId: com.medicalmobile
+name: Book an appointment and reschedule it
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: paciente@test.com
+      PASSWORD: '12345678'
+- assertVisible: Mi cuenta
+- tapOn:
+    id: tab-appointments
+- extendedWaitUntil:
+    visible:
+      id: appointments-book
+    timeout: 15000
+- tapOn:
+    id: appointments-book
+
+# A general consultation with Sofía Morales (e2e/fake-api.mjs), a week from today at 9:45
+- extendedWaitUntil:
+    visible: 1. Servicio
+    timeout: 15000
+- tapOn:
+    id: service-0190a7b2-1111-7000-8000-000000000001
+- scrollUntilVisible:
+    element:
+      id: doctor-0190a7b2-2222-7000-8000-000000000002
+    direction: DOWN
+- tapOn:
+    id: doctor-0190a7b2-2222-7000-8000-000000000002
+- scrollUntilVisible:
+    element:
+      id: next-week
+    direction: DOWN
+- tapOn:
+    id: next-week
+- scrollUntilVisible:
+    element:
+      id: time-1
+    direction: DOWN
+- tapOn:
+    id: time-1
+- scrollUntilVisible:
+    element:
+      id: book-submit
+    direction: DOWN
+- tapOn:
+    id: book-submit
+- extendedWaitUntil:
+    visible: Tu cita quedó agendada.
+    timeout: 15000
+- assertVisible: '9:45 \(hora de la Ciudad de México\)'
+
+# The same day starts selected, without 9:45: 9:00 is the first time
+- scrollUntilVisible:
+    element:
+      id: appointment-reschedule
+    direction: DOWN
+- tapOn:
+    id: appointment-reschedule
+- extendedWaitUntil:
+    visible: Tu cita ahora
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: time-0
+    direction: DOWN
+- tapOn:
+    id: time-0
+- scrollUntilVisible:
+    element:
+      id: reschedule-submit
+    direction: DOWN
+- tapOn:
+    id: reschedule-submit
+- extendedWaitUntil:
+    visible: Cambiamos tu cita.
+    timeout: 15000
+- assertVisible: '9:00 \(hora de la Ciudad de México\)'

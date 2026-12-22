@@ -24,4 +24,25 @@ describe('ChoiceGroup', () => {
 
     expect(onChange).toHaveBeenCalledWith('dark')
   })
+
+  it('can give an option a longer name for screen readers', async () => {
+    await renderWithProviders(
+      <ChoiceGroup
+        label="Fecha"
+        value="2030-11-26"
+        onChange={jest.fn()}
+        options={[
+          {
+            value: '2030-11-26',
+            label: 'mar 26',
+            accessibilityLabel: 'martes, 26 de noviembre de 2030',
+            testID: 'day-2030-11-26',
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByRole('radio', { name: 'martes, 26 de noviembre de 2030' })).toBeChecked()
+    expect(screen.getByTestId('day-2030-11-26')).toBeOnTheScreen()
+  })
 })

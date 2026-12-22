@@ -106,6 +106,40 @@ const myAppointment = (request, id) =>
     ? appointments.find((appointment) => appointment.id === id)
     : undefined
 
+// Booking and moving: 9:00, 9:45 and 10:30 at the clinic every day (15:00 UTC and on, UTC-6 all
+// year), from today to 90 days ahead, except the times the doctor already has an appointment
+const MAX_DAYS_AHEAD = 90
+const clinicDate = (moment) =>
+  moment.toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })
+const bookable = (date) => {
+  const today = clinicDate(new Date())
+  const last = clinicDate(new Date(Date.now() + MAX_DAYS_AHEAD * 86_400_000))
+  return /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') && date >= today && date <= last
+}
+const active = ({ status }) => status === 'scheduled' || status === 'confirmed'
+const taken = (doctorId, startsAt) =>
+  appointments.some(
+    (appointment) =>
+      active(appointment) &&
+      appointment.doctor.id === doctorId &&
+      appointment.startsAt === startsAt,
+  )
+const slotsOn = (date, doctorId) =>
+  [
+    ['15:00', '15:45', '09:00'],
+    ['15:45', '16:30', '09:45'],
+    ['16:30', '17:15', '10:30'],
+  ]
+    .map(([starts, ends, time]) => ({
+      startsAt: `${date}T${starts}:00.000Z`,
+      endsAt: `${date}T${ends}:00.000Z`,
+      time,
+    }))
+    .filter(({ startsAt }) => !taken(doctorId, startsAt))
+const isFreeSlot = (doctorId, startsAt) =>
+  bookable(startsAt?.slice(0, 10)) &&
+  slotsOn(startsAt.slice(0, 10), doctorId).some((slot) => slot.startsAt === startsAt)
+
 // Routes with an id in the path
 const routesWithId = [
   {
@@ -126,6 +160,25 @@ const routesWithId = [
       if (!appointment) return answer(404, { error: 'Appointment not found' })
       if (appointment.status !== 'scheduled') return answer(409, { error: 'Already changed' })
       appointment.status = status
+      return answer(200, { appointment })
+    },
+  },
+  {
+    method: 'PATCH',
+    path: /^\/appointments\/([^/]+)\/reschedule$/,
+    handler: (request, id, { startsAt } = {}) => {
+      const appointment = myAppointment(request, id)
+      if (!appointment) return answer(404, { error: 'Appointment not found' })
+      if (!active(appointment)) return answer(409, { error: 'Already changed' })
+      if (!isFreeSlot(appointment.doctor.id, startsAt)) {
+        return answer(409, { error: 'The time is no longer available' })
+      }
+      const service = services.find(({ id: serviceId }) => serviceId === appointment.service.id)
+      Object.assign(appointment, {
+        startsAt,
+        endsAt: new Date(Date.parse(startsAt) + service.durationMinutes * 60_000).toISOString(),
+        status: 'scheduled',
+      })
       return answer(200, { appointment })
     },
   },
@@ -175,6 +228,39 @@ const routes = {
       pageSize,
       total: matching.length,
     })
+  },
+
+  // The free times of a doctor for a service on a date
+  'GET /availability': (request) => {
+    if (!sessionUser(request)) return answer(401, { error: 'Authentication required' })
+    const query = new URL(request.url, 'http://localhost').searchParams
+    const date = query.get('date')
+    if (!bookable(date)) return answer(400, { error: 'Invalid date' })
+    return answer(200, {
+      date,
+      timeZone: 'America/Mexico_City',
+      durationMinutes: 45,
+      slots: slotsOn(date, query.get('doctorId')),
+    })
+  },
+
+  // A new appointment of the fictitious patient, at one of the free times
+  'POST /appointments': (request, { doctorId, serviceId, startsAt, notes } = {}) => {
+    if (sessionUser(request)?.email !== 'paciente@test.com') {
+      return answer(403, { error: 'Only the test patient books here' })
+    }
+    const doctor = doctors.find(({ id }) => id === doctorId)
+    const service = services.find(({ id }) => id === serviceId)
+    if (!doctor || !service) return answer(400, { error: 'Invalid request data' })
+    if (!isFreeSlot(doctorId, startsAt)) {
+      return answer(409, { error: 'The time is no longer available' })
+    }
+    const appointment = {
+      ...appointmentOf(randomUUID(), startsAt, service, doctor, 'scheduled'),
+      notes: notes ?? null,
+    }
+    appointments.push(appointment)
+    return answer(201, { appointment })
   },
 
   // The mobile app's sign-in: the token in the body, not to be cached

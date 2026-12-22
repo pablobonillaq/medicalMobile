@@ -3,7 +3,14 @@ import { useTheme } from '@/theme/theme'
 import { MIN_TOUCH_SIZE, radius, space } from '@/theme/tokens'
 import { AppText } from './app-text'
 
-type Option<Value extends string> = { value: Value; label: string; lang?: string }
+type Option<Value extends string> = {
+  value: Value
+  label: string
+  lang?: string
+  // What screen readers say when the label is short, e.g. the whole date of "lun 28"
+  accessibilityLabel?: string
+  testID?: string
+}
 
 type ChoiceGroupProps<Value extends string> = {
   label: string
@@ -37,6 +44,8 @@ export function ChoiceGroup<Value extends string>({
               accessibilityRole="radio"
               aria-checked={selected}
               accessibilityLanguage={option.lang}
+              accessibilityLabel={option.accessibilityLabel}
+              testID={option.testID}
               onPress={() => onChange(option.value)}
               style={[
                 styles.option,

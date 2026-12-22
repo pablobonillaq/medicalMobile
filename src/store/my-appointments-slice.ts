@@ -2,7 +2,9 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 import { ApiError, apiRequest } from '@/api/client'
 import type { Appointment, AppointmentPage } from '@/appointments/types'
 import { cancelAppointment, confirmAppointment } from './appointment-changes-slice'
+import { bookAppointment } from './booking-slice'
 import type { LoadStatus } from './load-status'
+import { rescheduleAppointment } from './reschedule-slice'
 import { sessionExpired, signOut } from './session-slice'
 
 // The upcoming appointments fit in one answer; the past ones come a page at a time, as in
@@ -75,6 +77,16 @@ const changed = (state: MyAppointmentsState, action: PayloadAction<Appointment>)
   replace(state, action.payload)
 }
 
+// A new appointment, or one at a new time: it is upcoming, among the others by date, and the
+// screen it opens on shows it without waiting for the API
+const placed = (state: MyAppointmentsState, { payload }: PayloadAction<Appointment>) => {
+  state.upcoming.items = [
+    ...state.upcoming.items.filter(({ id }) => id !== payload.id),
+    payload,
+  ].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  state.current = { item: payload, status: 'loaded' }
+}
+
 export const myAppointmentsSlice = createSlice({
   name: 'myAppointments',
   initialState,
@@ -127,6 +139,8 @@ export const myAppointmentsSlice = createSlice({
       })
       .addCase(confirmAppointment.fulfilled, changed)
       .addCase(cancelAppointment.fulfilled, changed)
+      .addCase(bookAppointment.fulfilled, placed)
+      .addCase(rescheduleAppointment.fulfilled, placed)
       // Nothing of one session is left for the next one
       .addCase(signOut.fulfilled, () => initialState)
       .addCase(sessionExpired, () => initialState)

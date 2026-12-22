@@ -29,14 +29,14 @@ import { space } from '@/theme/tokens'
 
 type AppointmentScreenProps = NativeStackScreenProps<AppointmentsStackParamList, 'Appointment'>
 
-// What the last change was, to say it went well
-type Done = 'confirmed' | 'cancelled' | null
+// What the last change was, here or on the screen before (booking, moving), to say it went well
+type Done = 'confirmed' | 'cancelled' | 'booked' | 'rescheduled' | null
 
 // One of the patient's appointments, as medical-web's appointment page: what, who and when (at
 // the clinic's time), its status, and what the patient may do with it now. The API checks the
 // rules again: the buttons only follow them
-export function AppointmentScreen({ route }: AppointmentScreenProps) {
-  const { id } = route.params
+export function AppointmentScreen({ route, navigation }: AppointmentScreenProps) {
+  const { id, changed } = route.params
   const { t, locale } = useI18n()
   const labels = t.appointmentPage
   const dispatch = useAppDispatch()
@@ -57,6 +57,13 @@ export function AppointmentScreen({ route }: AppointmentScreenProps) {
     dispatch(fetchAppointment(id))
     dispatch(changeErrorCleared())
   }, [id, dispatch])
+
+  // Said once: the parameter is forgotten, so coming back here again says it only if done again
+  useEffect(() => {
+    if (!changed) return
+    setDone(changed)
+    navigation.setParams({ changed: undefined })
+  }, [changed, navigation])
 
   if (!appointment || appointment.id !== id) {
     return (
@@ -122,7 +129,14 @@ export function AppointmentScreen({ route }: AppointmentScreenProps) {
     >
       {done && (
         <Alert variant="success" announce="polite">
-          {done === 'confirmed' ? labels.confirmed : labels.cancelled}
+          {
+            {
+              confirmed: labels.confirmed,
+              cancelled: labels.cancelled,
+              booked: t.bookingPage.booked,
+              rescheduled: t.reschedulePage.rescheduled,
+            }[done]
+          }
         </Alert>
       )}
       {changeError && !cancelling && (
@@ -163,6 +177,15 @@ export function AppointmentScreen({ route }: AppointmentScreenProps) {
               loadingLabel={labels.confirming}
             >
               {labels.confirm}
+            </Button>
+          )}
+          {actions.canReschedule && (
+            <Button
+              testID="appointment-reschedule"
+              variant="secondary"
+              onPress={() => navigation.navigate('Reschedule', { id: appointment.id })}
+            >
+              {labels.reschedule}
             </Button>
           )}
           {actions.canCancel && (

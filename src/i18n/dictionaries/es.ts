@@ -1288,6 +1288,10 @@ export const es = {
       webOnly:
         'Tu cuenta es del personal de la clínica, y la app es para pacientes y médicos. Úsala en el sitio web de la clínica.',
     },
+    booking: {
+      previousWeek: 'Semana anterior',
+      nextWeek: 'Semana siguiente',
+    },
     register: {
       birthDateHint: 'Año, mes y día, por ejemplo 1990-05-21.',
       created: 'Tu cuenta quedó creada. Inicia sesión con tu correo y tu contraseña.',

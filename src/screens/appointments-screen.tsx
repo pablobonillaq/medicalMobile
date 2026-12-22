@@ -43,6 +43,9 @@ export function AppointmentsScreen({ navigation }: AppointmentsScreenProps) {
     <Screen onRefresh={refresh} refreshing={loading && hasItems} testID="appointments-screen">
       <AppText variant="title">{labels.title}</AppText>
       <AppText variant="muted">{labels.intro}</AppText>
+      <Button testID="appointments-book" onPress={() => navigation.navigate('Book')}>
+        {labels.book}
+      </Button>
 
       <View style={styles.section}>
         <AppText variant="heading">{labels.upcoming}</AppText>

@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
-import { myAppointments } from './appointments'
+import type { BookingValues } from '@/store/booking-slice'
+import { availabilityOn, bookedAppointment, myAppointments } from './appointments'
 import { doctors, services } from './catalog'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
@@ -96,5 +97,26 @@ export const handlers = [
   http.patch('*/appointments/:id/cancel', ({ params }) => {
     const appointment = myAppointments.find(({ id }) => id === params.id)
     return HttpResponse.json({ appointment: { ...appointment, status: 'cancelled' } })
+  }),
+
+  // Booking and moving: the same free times every day
+  http.get('*/availability', ({ request }) =>
+    HttpResponse.json(availabilityOn(new URL(request.url).searchParams.get('date')!)),
+  ),
+  http.post('*/appointments', async ({ request }) =>
+    HttpResponse.json(
+      { appointment: bookedAppointment((await request.json()) as BookingValues) },
+      { status: 201 },
+    ),
+  ),
+  http.patch('*/appointments/:id/reschedule', async ({ params, request }) => {
+    const { startsAt } = (await request.json()) as { startsAt: string }
+    const appointment = myAppointments.find(({ id }) => id === params.id)!
+    const endsAt = new Date(
+      Date.parse(startsAt) + appointment.service.durationMinutes * 60_000,
+    ).toISOString()
+    return HttpResponse.json({
+      appointment: { ...appointment, startsAt, endsAt, status: 'scheduled' },
+    })
   }),
 ]

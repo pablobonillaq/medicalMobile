@@ -1,4 +1,5 @@
-import type { Appointment } from '@/appointments/types'
+import type { Appointment, Availability } from '@/appointments/types'
+import type { BookingValues } from '@/store/booking-slice'
 import { doctors, services } from './catalog'
 
 const patient = {
@@ -40,3 +41,39 @@ export const upcomingAppointment = appointment(1, '2030-11-26T15:00:00.000Z', 3,
 export const pastAppointment = appointment(2, '2026-11-20T16:00:00.000Z', 0, 0, 'completed')
 
 export const myAppointments = [upcomingAppointment, pastAppointment]
+
+// A new appointment of the fictitious patient, as POST /appointments answers it
+export const bookedAppointment = ({
+  doctorId,
+  serviceId,
+  startsAt,
+  notes,
+}: BookingValues): Appointment => ({
+  ...appointment(
+    3,
+    startsAt,
+    services.findIndex(({ id }) => id === serviceId),
+    doctors.findIndex(({ id }) => id === doctorId),
+  ),
+  notes: notes ?? null,
+})
+
+// The free times of a doctor on a date: 9:00, 9:45 and 10:30 at the clinic (15:00 UTC and on,
+// UTC-6 all year), 45 minutes each, as for an ultrasound
+export const availabilityOn = (date: string): Availability => ({
+  date,
+  timeZone: 'America/Mexico_City',
+  durationMinutes: 45,
+  slots: [
+    ['15:00', '15:45', '09:00'],
+    ['15:45', '16:30', '09:45'],
+    ['16:30', '17:15', '10:30'],
+  ].map(([starts, ends, time]) => ({
+    startsAt: `${date}T${starts}:00.000Z`,
+    endsAt: `${date}T${ends}:00.000Z`,
+    time,
+  })),
+})
+
+// The day of the upcoming appointment: its time (9:00) is one of the free times
+export const testAvailability = availabilityOn('2030-11-26')
