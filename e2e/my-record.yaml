@@ -1,0 +1,43 @@
+# The patient's record, from the profile: the medical history and the files
+appId: com.medicalmobile
+name: Read the medical history and the files of the record
+---
+- runFlow: subflows/open-fresh-app.yaml
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: paciente@test.com
+      PASSWORD: '12345678'
+- assertVisible: Mi cuenta
+- tapOn:
+    id: account-profile
+
+# What Ana Garay recorded (e2e/fake-api.mjs)
+- scrollUntilVisible:
+    element:
+      id: profile-medical-history
+    direction: DOWN
+- tapOn:
+    id: profile-medical-history
+- extendedWaitUntil:
+    visible: Polen
+    timeout: 15000
+- assertVisible: .*por Ana Garay.*
+- back
+
+# The two files, with whether the doctor reviewed them
+- scrollUntilVisible:
+    element:
+      id: profile-files
+    direction: DOWN
+- tapOn:
+    id: profile-files
+- extendedWaitUntil:
+    visible: biometria.pdf
+    timeout: 15000
+- assertVisible: Por revisar
+- scrollUntilVisible:
+    element:
+      text: ultrasonido-abdominal.png
+    direction: DOWN
+- assertVisible: Revisado

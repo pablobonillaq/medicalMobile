@@ -9,7 +9,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 6 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación, catálogo público y área del paciente).
+> **Estado:** en desarrollo. Fases 1 a 6 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación, catálogo público y área del paciente). Fase 7 (expediente del paciente) en curso: antecedentes médicos y archivos para ver y abrir listos.
 
 ## Tecnologías
 
@@ -19,6 +19,7 @@ App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), com
 - **Sesión:** token Bearer de la API en el Keychain (iOS) o el Keystore (Android), con react-native-keychain
 - **Validación:** Zod, con los esquemas de Medical Web
 - **Preferencias:** AsyncStorage, para el tema y el idioma elegidos
+- **Archivos:** react-native-file-access para descargarlos con la sesión y @react-native-documents/viewer para abrirlos con el visor del teléfono
 - **Pruebas:** Jest con React Native Testing Library y MSW, cobertura del 100%; de extremo a extremo con Maestro en Android
 - **Librería de componentes:** documentada en Storybook (React Native for Web), con revisiones de accesibilidad (axe)
 - **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web, y SonarQube Cloud
@@ -135,6 +136,10 @@ Con la sesión de un paciente, la pestaña **Citas** muestra sus citas como en M
 
 Desde **Cuenta**, un paciente abre **Mi perfil**: sus datos de contacto y cómo quiere recibir los recordatorios de sus citas, con los mismos campos y reglas que Medical Web (`src/patients/profile-schema.ts`, copiado de ahí). El teléfono se muestra con sus 10 dígitos, aunque la API lo guarda con +52. Al guardar, el formulario se vuelve a llenar con lo que devolvió la API. Desde ahí, **Ver quién consultó mi expediente** muestra quién del personal abrió o cambió su expediente, del más reciente al más antiguo y de 20 en 20, a la hora de la clínica: el nombre de los médicos y solo el rol del resto del personal, como lo devuelve la API. Al cerrar o expirar la sesión, la app olvida el perfil y los accesos.
 
+## Expediente
+
+Desde **Mi perfil**, el paciente abre su expediente como en Medical Web. **Mis antecedentes médicos** muestra lo que registró su médico: el tipo de sangre y cada resumen, o "Sin registrar", y cuándo y quién los cambió por última vez; solo el médico los cambia. **Mis archivos** lista los documentos de su expediente, del más reciente al más antiguo y de 10 en 10, cada uno con su tipo, tamaño, fecha, quién lo subió y si el médico ya lo revisó. **Abrir** descarga el archivo con la sesión a la caché privada de la app, con su id como nombre en lugar del nombre original (`src/medical-records/attachment-files.ts`), y lo abre con el visor del teléfono, desde donde se puede compartir. Si el teléfono no tiene una app para ese tipo de archivo o la descarga falla, la app lo explica. Al cerrar o expirar la sesión, o si al abrir la app la sesión ya terminó, se borran los archivos descargados (`attachment-files-saga.ts`).
+
 ## Ajustes
 
 El tema y el idioma se eligen en **Ajustes** y se guardan en el teléfono con AsyncStorage (`src/preferences`), así que la app abre como se dejó. Al iniciar, la app lee lo guardado antes de mostrar la primera pantalla; un valor que ya no conoce se ignora, y si el almacenamiento falla abre con el tema y el idioma del teléfono, como la primera vez. AsyncStorage no está cifrado: ahí solo van preferencias, nunca la sesión, que va en el Keychain o el Keystore.
@@ -178,7 +183,7 @@ android/                   # el proyecto de Android (Gradle)
 ios/                       # el proyecto de iOS (Xcode, CocoaPods)
 src/
 ├── api/
-│   └── client.ts          # apiRequest() y ApiError: peticiones JSON a la API, con el token de la sesión
+│   └── client.ts          # apiRequest(), apiDownload() y ApiError: peticiones a la API, con el token de la sesión
 ├── app/
 │   └── App.tsx            # raíz de la app: store, área segura, tema e idioma guardados, barra de estado y navegación
 ├── appointments/
@@ -210,6 +215,10 @@ src/
 │   ├── dictionaries/      # los textos en español e inglés (copiados de Medical Web)
 │   ├── i18n.tsx           # I18nProvider y useI18n(): el idioma en uso y sus textos
 │   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
+├── medical-records/
+│   ├── attachment-files.ts # descargar un archivo del expediente, abrirlo con el visor del teléfono y borrar los descargados
+│   ├── attachment-rules.ts # cómo se muestra cada archivo (copiado de Medical Web)
+│   └── types.ts           # los antecedentes médicos y los archivos como los da la API (copiado de Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # la pestaña Cuenta: iniciar sesión y crear cuenta, o la cuenta
 │   ├── appointments-navigator.tsx # la pestaña Citas: las citas del paciente, cada una, agendar y cambiar
@@ -228,7 +237,9 @@ src/
 │   ├── book-screen.tsx    # agendar una cita: servicio, médico y día, y horario
 │   ├── doctors-screen.tsx # los médicos, filtrados por servicio
 │   ├── home-screen.tsx    # la clínica, el estado del servicio y los accesos al catálogo y a la cuenta
-│   ├── profile-screen.tsx # el perfil del paciente: datos de contacto y recordatorios
+│   ├── medical-history-screen.tsx # los antecedentes médicos del paciente
+│   ├── my-files-screen.tsx # los archivos del expediente del paciente, y abrirlos
+│   ├── profile-screen.tsx # el perfil del paciente: datos de contacto, recordatorios y accesos al expediente
 │   ├── register-screen.tsx # crear una cuenta de paciente
 │   ├── reschedule-screen.tsx # cambiar una cita de fecha u hora
 │   ├── services-screen.tsx # los servicios y lo que dura cada uno
@@ -238,6 +249,7 @@ src/
 │   ├── api-health-saga.ts # vigila la API, en pausa mientras la app está en segundo plano
 │   ├── access-log-slice.ts # los accesos al expediente del paciente, por páginas
 │   ├── api-status-slice.ts # el estado de la API y la revisión que pide la persona (copiado de Medical Web)
+│   ├── attachment-files-saga.ts # borra los archivos descargados cuando termina la sesión
 │   ├── appointment-changes-slice.ts # confirmar y cancelar una cita (copiado de Medical Web)
 │   ├── availability-slice.ts # los horarios libres de un médico en un día
 │   ├── booking-slice.ts   # agendar una cita (copiado de Medical Web)
@@ -245,6 +257,7 @@ src/
 │   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
 │   ├── load-status.ts     # el estado de algo que se lee de la API
 │   ├── my-appointments-slice.ts # las citas del paciente: próximas, anteriores por páginas y la abierta
+│   ├── my-record-slice.ts # el expediente del paciente: antecedentes médicos y archivos por páginas
 │   ├── profile-slice.ts   # leer y guardar el perfil del paciente (adaptado de Medical Web)
 │   ├── reschedule-slice.ts # cambiar una cita de fecha u hora (copiado de Medical Web)
 │   ├── session-expiry-saga.ts # cuenta el tiempo de la sesión: el aviso y el final (adaptado de Medical Web)
@@ -258,7 +271,7 @@ src/
     └── tokens.ts          # colores (los de Medical Web), espacios, radios y el tamaño táctil mínimo
 e2e/                       # flujos de extremo a extremo (Maestro) y la API falsa que les responde
 index.js                   # registra la app en React Native
-jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura, AsyncStorage, Keychain)
+jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura, AsyncStorage, Keychain, archivos y visores)
 jest.setup-after-env.ts    # inicia la API falsa (MSW) y vacía lo guardado después de cada prueba
 mocks/                     # las respuestas de la API falsa (MSW), con la forma de la API real
 scripts/

@@ -1287,6 +1287,17 @@ export const en: Dictionary = {
       previousWeek: 'Previous week',
       nextWeek: 'Next week',
     },
+    files: {
+      open: 'Open',
+      openNamed: 'Open {name}',
+      opening: 'opening',
+      openErrorTitle: "We couldn't open the file",
+      openErrors: {
+        noApp: 'This phone has no app to open this type of file.',
+        network: "We couldn't reach the service. Check your connection and try again.",
+        unknown: 'Something went wrong. Try again in a few minutes.',
+      },
+    },
     register: {
       birthDateHint: 'Year, month and day, for example 1990-05-21.',
       created: 'Your account was created. Sign in with your email and password.',

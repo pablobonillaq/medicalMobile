@@ -62,7 +62,7 @@ const inputOf = (patient: Patient): ProfileInput => ({
 })
 
 // The patient's profile, as medical-web's profile page: their contact details and how they want
-// the reminders of their appointments, and the way to who opened their record
+// the reminders of their appointments, and the ways to their record and to who opened it
 export function ProfileScreen({ navigation }: ProfileScreenProps) {
   const { t } = useI18n()
   const labels = t.profilePage
@@ -103,6 +103,24 @@ export function ProfileScreen({ navigation }: ProfileScreenProps) {
           onSaved={() => setSaved(true)}
         />
       )}
+      <Card>
+        <AppText variant="heading">{labels.medicalRecord}</AppText>
+        <AppText variant="muted">{labels.medicalRecordIntro}</AppText>
+        <Button
+          testID="profile-medical-history"
+          variant="secondary"
+          onPress={() => navigation.navigate('MedicalHistory')}
+        >
+          {labels.medicalHistory}
+        </Button>
+        <Button
+          testID="profile-files"
+          variant="secondary"
+          onPress={() => navigation.navigate('Files')}
+        >
+          {labels.files}
+        </Button>
+      </Card>
       <Card>
         <AppText variant="heading">{labels.privacy}</AppText>
         <AppText variant="muted">{labels.privacyIntro}</AppText>

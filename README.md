@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 6 completed (base setup, design system, languages, navigation, data, authentication, public catalog and patient area).
+> **Status:** in development. Phases 1 to 6 completed (base setup, design system, languages, navigation, data, authentication, public catalog and patient area). Phase 7 (patient record) in progress: medical history and files to view and open done.
 
 ## Tech stack
 
@@ -19,6 +19,7 @@ Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the 
 - **Session:** the API's Bearer token in the Keychain (iOS) or the Keystore (Android), with react-native-keychain
 - **Validation:** Zod, with Medical Web's schemas
 - **Preferences:** AsyncStorage, for the chosen theme and language
+- **Files:** react-native-file-access to download them with the session and @react-native-documents/viewer to open them in the phone's viewer
 - **Tests:** Jest with React Native Testing Library and MSW, 100% coverage; end-to-end with Maestro on Android
 - **Component library:** documented in Storybook (React Native for Web), with accessibility checks (axe)
 - **Code quality:** ESLint (`@react-native/eslint-config`) and Prettier, with the same style as Medical Web, and SonarQube Cloud
@@ -135,6 +136,10 @@ With a patient's session, the **Appointments** tab shows their appointments as M
 
 From **Account**, a patient opens **My profile**: their contact details and how they want the reminders of their appointments, with the same fields and rules as Medical Web (`src/patients/profile-schema.ts`, copied from it). The phone shows its 10 digits, though the API keeps it with +52. After saving, the form is filled again with what the API gave back. From there, **See who opened my record** shows who of the staff opened or changed their record, the latest first and 20 at a time, at the clinic's time: the doctors' names and only the role of other staff, as the API gives them. When the session is closed or expires, the app forgets the profile and the access log.
 
+## Record
+
+From **My profile**, the patient opens their record as in Medical Web. **My medical history** shows what their doctor recorded: the blood type and each summary, or "Not recorded", and when and by whom it was last changed; only the doctor changes it. **My files** lists the documents of their record, the newest first and 10 at a time, each with its type, size, date, who uploaded it and whether the doctor reviewed it. **Open** downloads the file with the session to the app's private cache, named by its id instead of its original name (`src/medical-records/attachment-files.ts`), and opens it in the phone's viewer, from where it can be shared. If the phone has no app for that type of file or the download fails, the app explains it. When the session is closed or expires, or has already ended when the app opens, the downloaded files are deleted (`attachment-files-saga.ts`).
+
 ## Settings
 
 The theme and the language are chosen in **Settings** and saved on the phone with AsyncStorage (`src/preferences`), so the app opens as it was left. At launch, the app reads what was saved before showing the first screen; a value it no longer knows is ignored, and if the storage fails it opens with the phone's theme and language, as the first time. AsyncStorage is not encrypted: only preferences go there, never the session, which goes to the Keychain or the Keystore.
@@ -178,7 +183,7 @@ android/                   # the Android project (Gradle)
 ios/                       # the iOS project (Xcode, CocoaPods)
 src/
 ├── api/
-│   └── client.ts          # apiRequest() and ApiError: JSON requests to the API, with the session token
+│   └── client.ts          # apiRequest(), apiDownload() and ApiError: requests to the API, with the session token
 ├── app/
 │   └── App.tsx            # root of the app: store, safe area, saved theme and language, status bar and navigation
 ├── appointments/
@@ -210,6 +215,10 @@ src/
 │   ├── dictionaries/      # the texts in Spanish and English (copied from Medical Web)
 │   ├── i18n.tsx           # I18nProvider and useI18n(): the language in use and its texts
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
+├── medical-records/
+│   ├── attachment-files.ts # downloading a file of the record, opening it in the phone's viewer and deleting the downloaded ones
+│   ├── attachment-rules.ts # how each file is shown (copied from Medical Web)
+│   └── types.ts           # the medical history and the files as the API gives them (copied from Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # the Account tab: signing in and creating an account, or the account
 │   ├── appointments-navigator.tsx # the Appointments tab: the patient's appointments, each one, booking and moving
@@ -228,7 +237,9 @@ src/
 │   ├── book-screen.tsx    # booking an appointment: service, doctor and day, and time
 │   ├── doctors-screen.tsx # the doctors, filtered by service
 │   ├── home-screen.tsx    # the clinic, the service status and the ways to the catalog and the account
-│   ├── profile-screen.tsx # the patient's profile: contact details and reminders
+│   ├── medical-history-screen.tsx # the patient's medical history
+│   ├── my-files-screen.tsx # the files of the patient's record, and opening them
+│   ├── profile-screen.tsx # the patient's profile: contact details, reminders and access to the record
 │   ├── register-screen.tsx # creating a patient account
 │   ├── reschedule-screen.tsx # moving an appointment to another date or time
 │   ├── services-screen.tsx # the services and how long each one lasts
@@ -238,6 +249,7 @@ src/
 │   ├── api-health-saga.ts # watches the API, paused while the app is in the background
 │   ├── access-log-slice.ts # the accesses to the patient's record, by pages
 │   ├── api-status-slice.ts # the API's status and the check asked for by the person (copied from Medical Web)
+│   ├── attachment-files-saga.ts # deletes the downloaded files when the session ends
 │   ├── appointment-changes-slice.ts # confirming and cancelling an appointment (copied from Medical Web)
 │   ├── availability-slice.ts # a doctor's free times on a day
 │   ├── booking-slice.ts   # booking an appointment (copied from Medical Web)
@@ -245,6 +257,7 @@ src/
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
 │   ├── load-status.ts     # the state of something read from the API
 │   ├── my-appointments-slice.ts # the patient's appointments: upcoming, past by pages and the open one
+│   ├── my-record-slice.ts # the patient's record: medical history and files by pages
 │   ├── profile-slice.ts   # reading and saving the patient's profile (adapted from Medical Web)
 │   ├── reschedule-slice.ts # moving an appointment to another date or time (copied from Medical Web)
 │   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
@@ -258,7 +271,7 @@ src/
     └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
 e2e/                       # end-to-end flows (Maestro) and the fake API that answers them
 index.js                   # registers the app with React Native
-jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain)
+jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain, files and viewers)
 jest.setup-after-env.ts    # starts the fake API (MSW) and empties what was saved after every test
 mocks/                     # the fake API's answers (MSW), shaped like the real API
 scripts/

@@ -1,6 +1,13 @@
 import { server } from '@mocks/node'
 import { http, HttpResponse } from 'msw'
-import { ApiError, apiRequest, setSessionRejectedHandler, setSessionToken } from './client'
+import { FileSystem } from 'react-native-file-access'
+import {
+  ApiError,
+  apiDownload,
+  apiRequest,
+  setSessionRejectedHandler,
+  setSessionToken,
+} from './client'
 
 // Catches the ApiError a request throws, to check its fields
 const failure = (request: Promise<unknown>) =>
@@ -149,5 +156,43 @@ describe('apiRequest', () => {
     const error = await failure(apiRequest('/health'))
 
     expect(error).toMatchObject({ status: 0, message: 'The API could not be reached' })
+  })
+})
+
+describe('apiDownload', () => {
+  it('saves the file on the phone, with the session', async () => {
+    let authorization: string | null = null
+    server.use(
+      http.get('*/files/1', ({ request }) => {
+        authorization = request.headers.get('authorization')
+        return HttpResponse.text('contenido')
+      }),
+    )
+    setSessionToken('header.payload.signature')
+
+    await apiDownload('/files/1', '/cache/file-1')
+
+    expect(authorization).toBe('Bearer header.payload.signature')
+    await expect(FileSystem.exists('/cache/file-1')).resolves.toBe(true)
+  })
+
+  it('turns an error of the API into an ApiError, and ends a session the API rejects', async () => {
+    const rejected = jest.fn()
+    setSessionRejectedHandler(rejected)
+    server.use(http.get('*/files/1', () => HttpResponse.json({}, { status: 401 })))
+
+    expect(await failure(apiDownload('/files/1', '/cache/file-1'))).toMatchObject({ status: 401 })
+    expect(rejected).not.toHaveBeenCalled()
+
+    setSessionToken('header.payload.signature')
+    expect(await failure(apiDownload('/files/1', '/cache/file-1'))).toMatchObject({ status: 401 })
+    expect(rejected).toHaveBeenCalledTimes(1)
+    setSessionRejectedHandler(null)
+  })
+
+  it('answers status 0 when the API cannot be reached', async () => {
+    server.use(http.get('*/files/1', () => HttpResponse.error()))
+
+    expect(await failure(apiDownload('/files/1', '/cache/file-1'))).toMatchObject({ status: 0 })
   })
 })

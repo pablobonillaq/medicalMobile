@@ -1292,6 +1292,18 @@ export const es = {
       previousWeek: 'Semana anterior',
       nextWeek: 'Semana siguiente',
     },
+    files: {
+      // "Abrir biometria.pdf": what screen readers hear of each file's button
+      open: 'Abrir',
+      openNamed: 'Abrir {name}',
+      opening: 'abriendo',
+      openErrorTitle: 'No pudimos abrir el archivo',
+      openErrors: {
+        noApp: 'Este teléfono no tiene una app para abrir este tipo de archivo.',
+        network: 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.',
+        unknown: 'Algo salió mal. Inténtalo de nuevo en unos minutos.',
+      },
+    },
     register: {
       birthDateHint: 'Año, mes y día, por ejemplo 1990-05-21.',
       created: 'Tu cuenta quedó creada. Inicia sesión con tu correo y tu contraseña.',

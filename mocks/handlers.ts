@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import type { BookingValues } from '@/store/booking-slice'
 import { availabilityOn, bookedAppointment, myAppointments } from './appointments'
 import { doctors, services } from './catalog'
+import { testAttachmentPage, testMedicalHistory } from './medical-records'
 import { testAccessLog, testProfile } from './patients'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
@@ -132,5 +133,14 @@ export const handlers = [
         updatedAt: new Date().toISOString(),
       },
     }),
+  ),
+
+  // The patient's record: the medical history, and the files with each one's content
+  http.get('*/patients/:id/medical-history', () =>
+    HttpResponse.json({ medicalHistory: testMedicalHistory }),
+  ),
+  http.get('*/patients/:id/attachments', () => HttpResponse.json(testAttachmentPage)),
+  http.get('*/patients/:id/attachments/:attachmentId/download', () =>
+    HttpResponse.text('%PDF-1.7 (fictitious content)'),
   ),
 ]

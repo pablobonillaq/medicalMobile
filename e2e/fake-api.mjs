@@ -187,8 +187,96 @@ const accessLog = [
   },
 ]
 
+// The test patient's record: her medical history, recorded by Ana Garay, and two files, a lab
+// result she uploaded and an ultrasound of Luis Ruiz. Other patients have nothing recorded yet
+const medicalHistoryOf = (patientId) => ({
+  id: randomUUID(),
+  patientId,
+  bloodType: 'O+',
+  allergies: 'Polen',
+  chronicConditions: null,
+  currentMedications: 'Loratadina en primavera',
+  surgicalHistory: null,
+  familyHistory: 'Diabetes tipo 2 (madre)',
+  updatedAt: '2026-11-20T16:20:00.000Z',
+  updatedBy: { userId: randomUUID(), name: 'Ana Garay' },
+})
+const attachmentsOf = (patientId) => [
+  {
+    id: '0190a7b2-9999-7000-8000-000000000002',
+    patientId,
+    clinicalNoteId: null,
+    category: 'lab_result',
+    description: 'Biometría hemática de noviembre',
+    originalName: 'biometria.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 250_880,
+    status: 'pending_review',
+    reviewedAt: null,
+    voidedAt: null,
+    voidReason: null,
+    createdAt: '2026-12-02T18:30:00.000Z',
+    uploadedBy: { id: randomUUID(), role: 'patient', name: null },
+  },
+  {
+    id: '0190a7b2-9999-7000-8000-000000000001',
+    patientId,
+    clinicalNoteId: null,
+    category: 'imaging',
+    description: null,
+    originalName: 'ultrasonido-abdominal.png',
+    mimeType: 'image/png',
+    sizeBytes: 1_887_437,
+    status: 'reviewed',
+    reviewedAt: '2026-11-26T15:45:00.000Z',
+    voidedAt: null,
+    voidReason: null,
+    createdAt: '2026-11-26T15:45:00.000Z',
+    uploadedBy: { id: randomUUID(), role: 'doctor', name: 'Luis Ruiz' },
+  },
+]
+// The record of the patient in the path, only to herself: anyone else gets a 404, as in the API
+const myRecord = (request, patientId) => {
+  const profile = myProfile(request)
+  return profile?.id === patientId ? profile : undefined
+}
+const isTestPatient = (profile) => profile.email === 'paciente@test.com'
+// The content of every file: a 1x1 PNG, enough for a viewer to open
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 // Routes with an id in the path
 const routesWithId = [
+  {
+    method: 'GET',
+    path: /^\/patients\/([^/]+)\/medical-history$/,
+    handler: (request, id) => {
+      const profile = myRecord(request, id)
+      if (!profile) return answer(404, { error: 'Patient not found' })
+      return answer(200, { medicalHistory: isTestPatient(profile) ? medicalHistoryOf(id) : null })
+    },
+  },
+  {
+    method: 'GET',
+    path: /^\/patients\/([^/]+)\/attachments$/,
+    handler: (request, id) => {
+      const profile = myRecord(request, id)
+      if (!profile) return answer(404, { error: 'Patient not found' })
+      const attachments = isTestPatient(profile) ? attachmentsOf(id) : []
+      return answer(200, { attachments, page: 1, pageSize: 10, total: attachments.length })
+    },
+  },
+  // The file itself, not JSON
+  {
+    method: 'GET',
+    path: /^\/patients\/([^/]+)\/attachments\/[^/]+\/download$/,
+    handler: (request, id) =>
+      myRecord(request, id)
+        ? answer(200, PNG, { 'Content-Type': 'image/png' })
+        : answer(404, { error: 'Attachment not found' }),
+  },
   // The patient's own profile only, with the fields the app sends (already checked by it)
   {
     method: 'PATCH',
@@ -400,7 +488,7 @@ const server = createServer(async (request, response) => {
     'X-Fake-Api': 'medical-mobile',
     ...headers,
   })
-  response.end(JSON.stringify(body))
+  response.end(Buffer.isBuffer(body) ? body : JSON.stringify(body))
 })
 
 server.on('error', (error) => {

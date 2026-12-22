@@ -1,4 +1,5 @@
 import { API_URL } from '@/config/env'
+import { FileSystem } from 'react-native-file-access'
 
 // The client of medical-web (src/api/client.ts), with the same exports so its slices work here
 // unchanged. The differences: the app calls the API at its own address, not through /api, and
@@ -81,4 +82,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   return data as T
+}
+
+// Saves a file of the API on the phone (filePath), with the session as apiRequest sends it. A file
+// is not JSON: react-native-file-access writes it to disk as it arrives. Failures are ApiErrors
+export async function apiDownload(path: string, filePath: string): Promise<void> {
+  const withSession = sessionToken !== null
+  let response: { ok: boolean; status: number }
+  try {
+    response = await FileSystem.fetch(`${API_URL}${path}`, {
+      path: filePath,
+      headers: withSession ? { Authorization: `Bearer ${sessionToken}` } : {},
+    })
+  } catch {
+    throw new ApiError(0, 'The API could not be reached')
+  }
+
+  if (response.status === 401 && withSession) onSessionRejected?.()
+  if (!response.ok) {
+    throw new ApiError(response.status, `Download failed with status ${response.status}`)
+  }
 }

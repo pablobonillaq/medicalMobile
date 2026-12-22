@@ -27,3 +27,40 @@ jest.mock('react-native-keychain', () => {
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest'),
 )
+
+// Files the app saves on the phone, kept in memory and emptied after every test
+// (jest.setup-after-env.ts). fetch goes through the global fetch, so MSW answers it as it answers
+// the API's other requests
+jest.mock('react-native-file-access', () => {
+  const files = new Map()
+  return {
+    Dirs: { CacheDir: '/cache' },
+    FileSystem: {
+      fetch: jest.fn(async (resource, { headers, path }) => {
+        const response = await fetch(resource, { headers })
+        files.set(path, await response.text())
+        return { ok: response.ok, status: response.status }
+      }),
+      exists: jest.fn(async (path) => files.has(path)),
+      ls: jest.fn(async (folder) =>
+        [...files.keys()]
+          .filter((path) => path.startsWith(`${folder}/`))
+          .map((path) => path.slice(folder.length + 1)),
+      ),
+      unlink: jest.fn(async (path) => {
+        files.delete(path)
+      }),
+    },
+    __files: files,
+  }
+})
+
+// The phone's viewers, which open a file outside the app
+jest.mock('@react-native-documents/viewer', () => ({
+  viewDocument: jest.fn(async () => null),
+  errorCodes: {
+    UNABLE_TO_OPEN_FILE_TYPE: 'UNABLE_TO_OPEN_FILE_TYPE',
+    NULL_PRESENTER: 'NULL_PRESENTER',
+  },
+  isErrorWithCode: (error) => typeof error === 'object' && error !== null && 'code' in error,
+}))
