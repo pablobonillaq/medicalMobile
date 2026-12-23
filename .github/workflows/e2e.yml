@@ -81,13 +81,16 @@ jobs:
           disable-animations: true
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            npm run e2e
+            npm run e2e || (mkdir -p artifacts && adb exec-out screencap -p > artifacts/emulator-screen.png && adb logcat -d > artifacts/emulator-logcat.txt && exit 1)
 
+      # Maestro keeps the screenshots of each flow in folders whose names start with a dot, which
+      # upload-artifact leaves out unless asked
       - name: Upload the screenshots and logs of failed flows
         if: failure()
         uses: actions/upload-artifact@v5
         with:
           name: e2e-artifacts
+          include-hidden-files: true
           path: |
             artifacts/
             metro.log
