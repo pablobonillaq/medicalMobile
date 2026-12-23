@@ -1,4 +1,4 @@
-# The patient's record, from the profile: the medical history and the files
+# The patient's record, from the profile: the medical history, and the files and their upload form
 appId: com.medicalmobile
 name: Read the medical history and the files of the record
 ---
@@ -25,7 +25,8 @@ name: Read the medical history and the files of the record
 - assertVisible: .*por Ana Garay.*
 - back
 
-# The two files, with whether the doctor reviewed them
+# The upload form, which asks for a file first (choosing one opens the system's picker, outside
+# the app), and then the two files, with whether the doctor reviewed them
 - scrollUntilVisible:
     element:
       id: profile-files
@@ -33,11 +34,33 @@ name: Read the medical history and the files of the record
 - tapOn:
     id: profile-files
 - extendedWaitUntil:
-    visible: biometria.pdf
+    visible:
+      id: upload-choose
     timeout: 15000
-- assertVisible: Por revisar
+- scrollUntilVisible:
+    element:
+      id: upload-submit
+    direction: DOWN
+- tapOn:
+    id: upload-submit
+- scrollUntilVisible:
+    element:
+      text: Elige un archivo.
+    direction: UP
+
+- scrollUntilVisible:
+    element:
+      text: biometria.pdf
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: Por revisar
+    direction: DOWN
 - scrollUntilVisible:
     element:
       text: ultrasonido-abdominal.png
     direction: DOWN
-- assertVisible: Revisado
+- scrollUntilVisible:
+    element:
+      text: Revisado
+    direction: DOWN

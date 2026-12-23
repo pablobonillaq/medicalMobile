@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { FileUploadForm } from '@/components/file-upload-form'
 import { ListStatus } from '@/components/list-status'
 import { Alert } from '@/components/ui/alert'
 import { AppText } from '@/components/ui/app-text'
@@ -21,9 +22,10 @@ const STATUS_VARIANTS = {
   voided: 'danger',
 } as const satisfies Record<AttachmentStatus, string>
 
-// The files of the patient's record, as medical-web's "Mis archivos": the newest first, a page at
-// a time, each with what it is, who uploaded it and whether the doctor reviewed it. Pressing
-// Open downloads it and opens it in the phone's viewer
+// The files of the patient's record, as medical-web's "Mis archivos": first the form to upload
+// one, then the files, the newest first and a page at a time, each with what it is, who uploaded
+// it and whether the doctor reviewed it. Pressing Open downloads it and opens it in the phone's
+// viewer
 export function MyFilesScreen() {
   const { t, locale } = useI18n()
   const labels = t.myFilesPage
@@ -54,6 +56,7 @@ export function MyFilesScreen() {
       testID="my-files-screen"
     >
       <AppText variant="muted">{labels.intro}</AppText>
+      <FileUploadForm />
       {openError && (
         <Alert variant="danger" title={mobile.openErrorTitle} announce="assertive">
           {mobile.openErrors[openError]}

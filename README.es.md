@@ -9,7 +9,7 @@
 
 App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), compañera de [Medical Web](https://github.com/pablobonillaq/medical-web): los pacientes agendan y siguen sus citas, ven sus archivos y chatean con la recepción de la clínica; los médicos consultan su agenda, su horario y el expediente de sus pacientes. Para Android e iOS, accesible, en español e inglés, con temas claro y oscuro.
 
-> **Estado:** en desarrollo. Fases 1 a 6 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación, catálogo público y área del paciente). Fase 7 (expediente del paciente) en curso: antecedentes médicos y archivos para ver y abrir listos.
+> **Estado:** en desarrollo. Fases 1 a 6 completadas (configuración base, sistema de diseño, idiomas, navegación, datos, autenticación, catálogo público, área del paciente y su expediente).
 
 ## Tecnologías
 
@@ -19,7 +19,7 @@ App móvil para [Medical API](https://github.com/pablobonillaq/medical-api), com
 - **Sesión:** token Bearer de la API en el Keychain (iOS) o el Keystore (Android), con react-native-keychain
 - **Validación:** Zod, con los esquemas de Medical Web
 - **Preferencias:** AsyncStorage, para el tema y el idioma elegidos
-- **Archivos:** react-native-file-access para descargarlos con la sesión y @react-native-documents/viewer para abrirlos con el visor del teléfono
+- **Archivos:** react-native-file-access para descargarlos con la sesión, @react-native-documents/viewer para abrirlos con el visor del teléfono, y @react-native-documents/picker y react-native-image-picker para elegirlos o tomar una foto
 - **Pruebas:** Jest con React Native Testing Library y MSW, cobertura del 100%; de extremo a extremo con Maestro en Android
 - **Librería de componentes:** documentada en Storybook (React Native for Web), con revisiones de accesibilidad (axe)
 - **Calidad de código:** ESLint (`@react-native/eslint-config`) y Prettier, con el mismo estilo que Medical Web, y SonarQube Cloud
@@ -138,7 +138,11 @@ Desde **Cuenta**, un paciente abre **Mi perfil**: sus datos de contacto y cómo 
 
 ## Expediente
 
-Desde **Mi perfil**, el paciente abre su expediente como en Medical Web. **Mis antecedentes médicos** muestra lo que registró su médico: el tipo de sangre y cada resumen, o "Sin registrar", y cuándo y quién los cambió por última vez; solo el médico los cambia. **Mis archivos** lista los documentos de su expediente, del más reciente al más antiguo y de 10 en 10, cada uno con su tipo, tamaño, fecha, quién lo subió y si el médico ya lo revisó. **Abrir** descarga el archivo con la sesión a la caché privada de la app, con su id como nombre en lugar del nombre original (`src/medical-records/attachment-files.ts`), y lo abre con el visor del teléfono, desde donde se puede compartir. Si el teléfono no tiene una app para ese tipo de archivo o la descarga falla, la app lo explica. Al cerrar o expirar la sesión, o si al abrir la app la sesión ya terminó, se borran los archivos descargados (`attachment-files-saga.ts`).
+Desde **Mi perfil**, el paciente abre su expediente como en Medical Web. **Mis antecedentes médicos** muestra lo que registró su médico: el tipo de sangre y cada resumen, o "Sin registrar", y cuándo y quién los cambió por última vez; solo el médico los cambia. **Mis archivos** lista los documentos de su expediente, del más reciente al más antiguo y de 10 en 10, cada uno con su tipo, tamaño, fecha, quién lo subió y si el médico ya lo revisó. **Abrir** descarga el archivo con la sesión a la caché privada de la app, con su id como nombre en lugar del nombre original (`src/medical-records/attachment-files.ts`), y lo abre con el visor del teléfono, desde donde se puede compartir. Si el teléfono no tiene una app para ese tipo de archivo o la descarga falla, la app lo explica.
+
+Arriba de la lista, el paciente **sube un archivo** para que su médico lo revise: un PDF o una imagen del teléfono (**Elegir archivo**, con el selector del sistema) o una foto que toma en ese momento (**Tomar foto**), con su tipo de documento y una descripción opcional. La foto se guarda como JPEG de hasta 2048 px por lado, bien por debajo de los 10 MB de la API, y no queda en la galería. Las reglas de Medical Web (PDF, JPG, PNG o WebP de hasta 10 MB) se revisan en cuanto se elige el archivo, así que uno equivocado se explica antes de subirlo. La app no pide permiso de cámara en Android: usa la app de cámara del teléfono. En iOS, `Info.plist` explica para qué usa la cámara.
+
+Al cerrar o expirar la sesión, o si al abrir la app la sesión ya terminó, se borran los archivos descargados (`attachment-files-saga.ts`).
 
 ## Ajustes
 
@@ -203,6 +207,7 @@ src/
 │   ├── appointment-card.tsx # una cita como botón que la abre: fecha, hora, servicio, médico y estado
 │   ├── appointment-status-badge.tsx # el estado de una cita, en palabras y color (copiado de Medical Web)
 │   ├── day-picker.tsx     # los días para elegir, una semana a la vez
+│   ├── file-upload-form.tsx # subir un archivo al expediente: documento o foto, tipo y descripción
 │   ├── list-status.tsx    # lo que dice una lista de la API mientras carga, si falla o si está vacía
 │   ├── session-expiry-dialog.tsx # el aviso de que la sesión está por terminar
 │   ├── slot-picker.tsx    # un día y uno de los horarios libres del médico, para agendar y para cambiar una cita
@@ -217,7 +222,8 @@ src/
 │   └── negotiate.ts       # elige el idioma del teléfono, o español (copiado de Medical Web)
 ├── medical-records/
 │   ├── attachment-files.ts # descargar un archivo del expediente, abrirlo con el visor del teléfono y borrar los descargados
-│   ├── attachment-rules.ts # cómo se muestra cada archivo (copiado de Medical Web)
+│   ├── attachment-rules.ts # las reglas de un archivo y cómo se muestra (adaptado de Medical Web)
+│   ├── pick-file.ts       # elegir un documento del teléfono o tomar una foto
 │   └── types.ts           # los antecedentes médicos y los archivos como los da la API (copiado de Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # la pestaña Cuenta: iniciar sesión y crear cuenta, o la cuenta
@@ -238,7 +244,7 @@ src/
 │   ├── doctors-screen.tsx # los médicos, filtrados por servicio
 │   ├── home-screen.tsx    # la clínica, el estado del servicio y los accesos al catálogo y a la cuenta
 │   ├── medical-history-screen.tsx # los antecedentes médicos del paciente
-│   ├── my-files-screen.tsx # los archivos del expediente del paciente, y abrirlos
+│   ├── my-files-screen.tsx # los archivos del expediente del paciente: subirlos y abrirlos
 │   ├── profile-screen.tsx # el perfil del paciente: datos de contacto, recordatorios y accesos al expediente
 │   ├── register-screen.tsx # crear una cuenta de paciente
 │   ├── reschedule-screen.tsx # cambiar una cita de fecha u hora
@@ -257,7 +263,7 @@ src/
 │   ├── hooks.ts           # useAppDispatch y useAppSelector con tipos (copiado de Medical Web)
 │   ├── load-status.ts     # el estado de algo que se lee de la API
 │   ├── my-appointments-slice.ts # las citas del paciente: próximas, anteriores por páginas y la abierta
-│   ├── my-record-slice.ts # el expediente del paciente: antecedentes médicos y archivos por páginas
+│   ├── my-record-slice.ts # el expediente del paciente: antecedentes médicos, archivos por páginas y subirlos
 │   ├── profile-slice.ts   # leer y guardar el perfil del paciente (adaptado de Medical Web)
 │   ├── reschedule-slice.ts # cambiar una cita de fecha u hora (copiado de Medical Web)
 │   ├── session-expiry-saga.ts # cuenta el tiempo de la sesión: el aviso y el final (adaptado de Medical Web)
@@ -271,7 +277,7 @@ src/
     └── tokens.ts          # colores (los de Medical Web), espacios, radios y el tamaño táctil mínimo
 e2e/                       # flujos de extremo a extremo (Maestro) y la API falsa que les responde
 index.js                   # registra la app en React Native
-jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura, AsyncStorage, Keychain, archivos y visores)
+jest.setup.js              # mocks de lo que solo existe en un teléfono (márgenes del área segura, AsyncStorage, Keychain, archivos, visores, selector y cámara)
 jest.setup-after-env.ts    # inicia la API falsa (MSW) y vacía lo guardado después de cada prueba
 mocks/                     # las respuestas de la API falsa (MSW), con la forma de la API real
 scripts/
@@ -288,7 +294,7 @@ sonar-project.properties   # SonarQube Cloud: código, pruebas y el reporte de c
 4. ~~Autenticación: token Bearer en la API, Keychain/Keystore, inicio de sesión, registro, cierre de sesión y expiración~~ ✅
 5. ~~Catálogo público: servicios y médicos~~ ✅
 6. ~~Área del paciente: perfil, agendar, mis citas, registro de accesos~~ ✅
-7. Expediente del paciente: historial médico y archivos
+7. ~~Expediente del paciente: historial médico y archivos~~ ✅
 8. Chat con recepción en tiempo real
 9. Área del médico: agenda, horario semanal y días libres
 10. Expediente para el médico: historial médico, notas clínicas y archivos

@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import type { BookingValues } from '@/store/booking-slice'
 import { availabilityOn, bookedAppointment, myAppointments } from './appointments'
 import { doctors, services } from './catalog'
-import { testAttachmentPage, testMedicalHistory } from './medical-records'
+import { testAttachmentPage, testAttachments, testMedicalHistory } from './medical-records'
 import { testAccessLog, testProfile } from './patients'
 
 // The patient of the fake API: signs in with this email and password (fictitious data)
@@ -12,6 +12,13 @@ export const testPatient = {
   // The session token the fake API gives, and the only one /auth/me accepts
   token: 'header.payload.signature',
 }
+
+// A form a request sent, as the tests read it. React Native's FormData type only writes; the tests
+// run in Node.js, whose FormData also reads
+type ReadableForm = { get: (name: string) => unknown; has: (name: string) => boolean }
+
+export const readForm = async (request: Request) =>
+  (await request.clone().formData()) as unknown as ReadableForm
 
 const inAnHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString()
 
@@ -143,4 +150,21 @@ export const handlers = [
   http.get('*/patients/:id/attachments/:attachmentId/download', () =>
     HttpResponse.text('%PDF-1.7 (fictitious content)'),
   ),
+  // A new file of the patient, to review: its category and description from the form
+  http.post('*/patients/:id/attachments', async ({ request }) => {
+    const form = await readForm(request)
+    return HttpResponse.json(
+      {
+        attachment: {
+          ...testAttachments[0],
+          id: '0190a7b2-9999-7000-8000-000000000003',
+          category: form.get('category'),
+          description: form.get('description'),
+          originalName: 'receta.pdf',
+          createdAt: new Date().toISOString(),
+        },
+      },
+      { status: 201 },
+    )
+  }),
 ]

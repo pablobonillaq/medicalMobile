@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.2.1",
+    "@react-native-documents/picker": "^12.1.0",
     "@react-native-documents/viewer": "^4.1.0",
     "@react-navigation/bottom-tabs": "^7.22.1",
     "@react-navigation/native": "^7.5.3",
@@ -27,6 +28,7 @@
     "react": "19.3.0",
     "react-native": "0.89.0",
     "react-native-file-access": "^4.0.4",
+    "react-native-image-picker": "^8.3.0",
     "react-native-keychain": "^11.0.0",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.31.0",

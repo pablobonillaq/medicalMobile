@@ -1,6 +1,12 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { apiRequest } from '@/api/client'
-import type { AttachmentPage, MedicalHistory } from '@/medical-records/types'
+import { ApiError, apiRequest } from '@/api/client'
+import type { PickedFile } from '@/medical-records/pick-file'
+import type {
+  Attachment,
+  AttachmentCategory,
+  AttachmentPage,
+  MedicalHistory,
+} from '@/medical-records/types'
 import type { Patient } from '@/patients/types'
 import type { LoadStatus } from './load-status'
 import { fetchProfile } from './profile-slice'
@@ -43,21 +49,69 @@ export const fetchMyFiles = createAsyncThunk(
   },
 )
 
+// Why an upload failed, as the form explains it (attachments.uploadErrors in the dictionary)
+export type UploadError =
+  'invalidData' | 'tooLarge' | 'wrongType' | 'notAllowed' | 'network' | 'unknown'
+
+// The answers of POST /patients/:id/attachments, as in medical-web (attachments-slice.ts): 400 data
+// the API did not accept, 413 a file over 10 MB, 415 content that is not a PDF nor an image it
+// takes, 403 and 404 a record the patient may not upload to, 0 no answer
+const UPLOAD_ERRORS: Record<number, UploadError> = {
+  0: 'network',
+  400: 'invalidData',
+  403: 'notAllowed',
+  404: 'notAllowed',
+  413: 'tooLarge',
+  415: 'wrongType',
+}
+
+// A file for the patient's doctor to review, with its type and an optional description. It goes
+// as multipart/form-data, as from medical-web's form; React Native reads the file from its uri
+export const uploadMyFile = createAsyncThunk<
+  Attachment,
+  { file: PickedFile; category: AttachmentCategory; description?: string },
+  { rejectValue: UploadError }
+>('myRecord/uploadFile', async ({ file, category, description }, thunkApi) => {
+  try {
+    const id = await myPatientId(thunkApi)
+    const body = new FormData()
+    body.append('file', { uri: file.uri, name: file.name, type: file.type } as unknown as Blob)
+    body.append('category', category)
+    if (description) body.append('description', description)
+    const { attachment } = await apiRequest<{ attachment: Attachment }>(
+      `/patients/${encodeURIComponent(id)}/attachments`,
+      { method: 'POST', body },
+    )
+    return attachment
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      (error instanceof ApiError && UPLOAD_ERRORS[error.status]) || 'unknown',
+    )
+  }
+})
+
 type MyRecordState = {
   medicalHistory: { item: MedicalHistory | null; status: LoadStatus }
   files: { items: AttachmentPage['attachments']; status: LoadStatus; page: number; total: number }
+  upload: { uploading: boolean; error: UploadError | null }
 }
 
 const initialState: MyRecordState = {
   medicalHistory: { item: null, status: 'idle' },
   files: { items: [], status: 'idle', page: 0, total: 0 },
+  upload: { uploading: false, error: null },
 }
 
 // The signed-in patient's own record, as medical-web's profile pages show it
 export const myRecordSlice = createSlice({
   name: 'myRecord',
   initialState,
-  reducers: {},
+  reducers: {
+    // The form starts without the error of an earlier visit
+    uploadErrorCleared: (state) => {
+      state.upload.error = null
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchMyMedicalHistory.pending, (state) => {
@@ -86,6 +140,19 @@ export const myRecordSlice = createSlice({
       .addCase(fetchMyFiles.rejected, (state) => {
         state.files.status = 'failed'
       })
+      .addCase(uploadMyFile.pending, (state) => {
+        state.upload = { uploading: true, error: null }
+      })
+      // The new file is the newest: first in the list
+      .addCase(uploadMyFile.fulfilled, (state, action) => {
+        state.upload.uploading = false
+        state.files.items.unshift(action.payload)
+        state.files.total += 1
+      })
+      .addCase(uploadMyFile.rejected, (state, action) => {
+        // No payload only if the request was aborted before it ended
+        state.upload = { uploading: false, error: action.payload ?? 'unknown' }
+      })
       // Nothing of one session is left for the next one
       .addCase(signOut.fulfilled, () => initialState)
       .addCase(sessionExpired, () => initialState)
@@ -93,7 +160,9 @@ export const myRecordSlice = createSlice({
   selectors: {
     selectMyMedicalHistory: (state) => state.medicalHistory,
     selectMyFiles: (state) => state.files,
+    selectUpload: (state) => state.upload,
   },
 })
 
-export const { selectMyMedicalHistory, selectMyFiles } = myRecordSlice.selectors
+export const { uploadErrorCleared } = myRecordSlice.actions
+export const { selectMyMedicalHistory, selectMyFiles, selectUpload } = myRecordSlice.selectors

@@ -241,6 +241,11 @@ const myRecord = (request, patientId) => {
   return profile?.id === patientId ? profile : undefined
 }
 const isTestPatient = (profile) => profile.email === 'paciente@test.com'
+// The files each patient uploads, the newest first. They stay while the fake API runs
+const uploads = new Map()
+// The API's rules for a file: 10 MB at most, a PDF or an image it takes
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const ALLOWED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 // The content of every file: a 1x1 PNG, enough for a viewer to open
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==',
@@ -264,8 +269,49 @@ const routesWithId = [
     handler: (request, id) => {
       const profile = myRecord(request, id)
       if (!profile) return answer(404, { error: 'Patient not found' })
-      const attachments = isTestPatient(profile) ? attachmentsOf(id) : []
+      const attachments = [
+        ...(uploads.get(id) ?? []),
+        ...(isTestPatient(profile) ? attachmentsOf(id) : []),
+      ]
       return answer(200, { attachments, page: 1, pageSize: 10, total: attachments.length })
+    },
+  },
+  // A file the patient uploads, as multipart/form-data: the file, its category and description
+  {
+    method: 'POST',
+    path: /^\/patients\/([^/]+)\/attachments$/,
+    handler: async (request, id) => {
+      const profile = myRecord(request, id)
+      if (!profile) return answer(404, { error: 'Patient not found' })
+      const form = await new Response(request.rawBody, {
+        headers: { 'Content-Type': request.headers['content-type'] ?? '' },
+      })
+        .formData()
+        .catch(() => undefined)
+      const file = form?.get('file')
+      if (!file || typeof file === 'string') return answer(400, { error: 'Invalid request data' })
+      if (file.size > MAX_FILE_SIZE) return answer(413, { error: 'File too large' })
+      if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+        return answer(415, { error: 'Unsupported file type' })
+      }
+      const attachment = {
+        id: randomUUID(),
+        patientId: id,
+        clinicalNoteId: null,
+        category: form.get('category') ?? 'other',
+        description: form.get('description') || null,
+        originalName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        status: 'pending_review',
+        reviewedAt: null,
+        voidedAt: null,
+        voidReason: null,
+        createdAt: new Date().toISOString(),
+        uploadedBy: { id: sessionUser(request).id, role: 'patient', name: null },
+      }
+      uploads.set(id, [attachment, ...(uploads.get(id) ?? [])])
+      return answer(201, { attachment })
     },
   },
   // The file itself, not JSON
@@ -458,11 +504,13 @@ const routes = {
   },
 }
 
+// The body of a request as JSON. Its bytes stay in request.rawBody, for a form with a file
 const readJson = async (request) => {
-  let text = ''
-  for await (const chunk of request) text += chunk
+  const chunks = []
+  for await (const chunk of request) chunks.push(chunk)
+  request.rawBody = Buffer.concat(chunks)
   try {
-    return text ? JSON.parse(text) : undefined
+    return request.rawBody.length ? JSON.parse(request.rawBody.toString()) : undefined
   } catch {
     return undefined
   }
@@ -480,7 +528,7 @@ const server = createServer(async (request, response) => {
   const { status, body, headers } = route
     ? await route(request, await readJson(request))
     : withId
-      ? withId.handler(request, decodeURIComponent(withId.match[1]), await readJson(request))
+      ? await withId.handler(request, decodeURIComponent(withId.match[1]), await readJson(request))
       : answer(404, { error: 'Not found' })
   // Says that this is the fake API, so the tests never run against the real one by mistake
   response.writeHead(status, {

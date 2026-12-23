@@ -64,3 +64,12 @@ jest.mock('@react-native-documents/viewer', () => ({
   },
   isErrorWithCode: (error) => typeof error === 'object' && error !== null && 'code' in error,
 }))
+
+// The phone's file picker and camera: each test says what the patient picks
+jest.mock('@react-native-documents/picker', () => ({
+  pick: jest.fn(),
+  types: { pdf: 'application/pdf', images: 'image/*' },
+  errorCodes: { OPERATION_CANCELED: 'OPERATION_CANCELED' },
+  isErrorWithCode: (error) => typeof error === 'object' && error !== null && 'code' in error,
+}))
+jest.mock('react-native-image-picker', () => ({ launchCamera: jest.fn() }))

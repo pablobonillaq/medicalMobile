@@ -1297,6 +1297,19 @@ export const es = {
       open: 'Abrir',
       openNamed: 'Abrir {name}',
       opening: 'abriendo',
+      chooseFile: 'Elegir archivo',
+      takePhoto: 'Tomar foto',
+      // "biometria.pdf, 245 kB"
+      chosen: 'Elegido: {name}, {size}',
+      noFile: 'Todavía no eliges un archivo.',
+      // The name of a photo in the record
+      photoName: 'foto-{date}.jpg',
+      pickErrors: {
+        cameraUnavailable: 'Este teléfono no tiene una cámara disponible.',
+        permission:
+          'La app no tiene permiso para usar la cámara. Puedes darlo en los ajustes del teléfono.',
+        unknown: 'No pudimos abrir el selector. Inténtalo de nuevo.',
+      },
       openErrorTitle: 'No pudimos abrir el archivo',
       openErrors: {
         noApp: 'Este teléfono no tiene una app para abrir este tipo de archivo.',

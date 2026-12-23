@@ -9,7 +9,7 @@
 
 Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the companion of [Medical Web](https://github.com/pablobonillaq/medical-web): patients book and follow their appointments, see their files and chat with the clinic's front desk; doctors check their agenda, schedule and their patients' records. For Android and iOS, accessible, in Spanish and English, with light and dark themes.
 
-> **Status:** in development. Phases 1 to 6 completed (base setup, design system, languages, navigation, data, authentication, public catalog and patient area). Phase 7 (patient record) in progress: medical history and files to view and open done.
+> **Status:** in development. Phases 1 to 6 completed (base setup, design system, languages, navigation, data, authentication, public catalog, patient area and their record).
 
 ## Tech stack
 
@@ -19,7 +19,7 @@ Mobile app for [Medical API](https://github.com/pablobonillaq/medical-api), the 
 - **Session:** the API's Bearer token in the Keychain (iOS) or the Keystore (Android), with react-native-keychain
 - **Validation:** Zod, with Medical Web's schemas
 - **Preferences:** AsyncStorage, for the chosen theme and language
-- **Files:** react-native-file-access to download them with the session and @react-native-documents/viewer to open them in the phone's viewer
+- **Files:** react-native-file-access to download them with the session, @react-native-documents/viewer to open them in the phone's viewer, and @react-native-documents/picker and react-native-image-picker to choose them or take a photo
 - **Tests:** Jest with React Native Testing Library and MSW, 100% coverage; end-to-end with Maestro on Android
 - **Component library:** documented in Storybook (React Native for Web), with accessibility checks (axe)
 - **Code quality:** ESLint (`@react-native/eslint-config`) and Prettier, with the same style as Medical Web, and SonarQube Cloud
@@ -138,7 +138,11 @@ From **Account**, a patient opens **My profile**: their contact details and how 
 
 ## Record
 
-From **My profile**, the patient opens their record as in Medical Web. **My medical history** shows what their doctor recorded: the blood type and each summary, or "Not recorded", and when and by whom it was last changed; only the doctor changes it. **My files** lists the documents of their record, the newest first and 10 at a time, each with its type, size, date, who uploaded it and whether the doctor reviewed it. **Open** downloads the file with the session to the app's private cache, named by its id instead of its original name (`src/medical-records/attachment-files.ts`), and opens it in the phone's viewer, from where it can be shared. If the phone has no app for that type of file or the download fails, the app explains it. When the session is closed or expires, or has already ended when the app opens, the downloaded files are deleted (`attachment-files-saga.ts`).
+From **My profile**, the patient opens their record as in Medical Web. **My medical history** shows what their doctor recorded: the blood type and each summary, or "Not recorded", and when and by whom it was last changed; only the doctor changes it. **My files** lists the documents of their record, the newest first and 10 at a time, each with its type, size, date, who uploaded it and whether the doctor reviewed it. **Open** downloads the file with the session to the app's private cache, named by its id instead of its original name (`src/medical-records/attachment-files.ts`), and opens it in the phone's viewer, from where it can be shared. If the phone has no app for that type of file or the download fails, the app explains it.
+
+Above the list, the patient **uploads a file** for their doctor to review: a PDF or an image from the phone (**Choose file**, with the system's picker) or a photo taken right then (**Take photo**), with its document type and an optional description. The photo is saved as a JPEG of up to 2048 px on each side, well under the API's 10 MB, and is not kept in the gallery. Medical Web's rules (PDF, JPG, PNG or WebP up to 10 MB) are checked as soon as the file is chosen, so a wrong one is explained before uploading it. The app asks for no camera permission on Android: it uses the phone's camera app. On iOS, `Info.plist` explains what the camera is for.
+
+When the session is closed or expires, or has already ended when the app opens, the downloaded files are deleted (`attachment-files-saga.ts`).
 
 ## Settings
 
@@ -203,6 +207,7 @@ src/
 │   ├── appointment-card.tsx # an appointment as a button that opens it: date, time, service, doctor and status
 │   ├── appointment-status-badge.tsx # an appointment's status, in words and color (copied from Medical Web)
 │   ├── day-picker.tsx     # the days to choose from, a week at a time
+│   ├── file-upload-form.tsx # uploading a file to the record: document or photo, type and description
 │   ├── list-status.tsx    # what a list from the API says while loading, when it fails or when it is empty
 │   ├── session-expiry-dialog.tsx # the warning that the session is about to end
 │   ├── slot-picker.tsx    # a day and one of the doctor's free times, to book and to move an appointment
@@ -217,7 +222,8 @@ src/
 │   └── negotiate.ts       # picks the phone's language, or Spanish (copied from Medical Web)
 ├── medical-records/
 │   ├── attachment-files.ts # downloading a file of the record, opening it in the phone's viewer and deleting the downloaded ones
-│   ├── attachment-rules.ts # how each file is shown (copied from Medical Web)
+│   ├── attachment-rules.ts # a file's rules and how it is shown (adapted from Medical Web)
+│   ├── pick-file.ts       # choosing a document on the phone or taking a photo
 │   └── types.ts           # the medical history and the files as the API gives them (copied from Medical Web)
 ├── navigation/
 │   ├── account-navigator.tsx # the Account tab: signing in and creating an account, or the account
@@ -238,7 +244,7 @@ src/
 │   ├── doctors-screen.tsx # the doctors, filtered by service
 │   ├── home-screen.tsx    # the clinic, the service status and the ways to the catalog and the account
 │   ├── medical-history-screen.tsx # the patient's medical history
-│   ├── my-files-screen.tsx # the files of the patient's record, and opening them
+│   ├── my-files-screen.tsx # the files of the patient's record: uploading and opening them
 │   ├── profile-screen.tsx # the patient's profile: contact details, reminders and access to the record
 │   ├── register-screen.tsx # creating a patient account
 │   ├── reschedule-screen.tsx # moving an appointment to another date or time
@@ -257,7 +263,7 @@ src/
 │   ├── hooks.ts           # typed useAppDispatch and useAppSelector (copied from Medical Web)
 │   ├── load-status.ts     # the state of something read from the API
 │   ├── my-appointments-slice.ts # the patient's appointments: upcoming, past by pages and the open one
-│   ├── my-record-slice.ts # the patient's record: medical history and files by pages
+│   ├── my-record-slice.ts # the patient's record: medical history, files by pages and uploading them
 │   ├── profile-slice.ts   # reading and saving the patient's profile (adapted from Medical Web)
 │   ├── reschedule-slice.ts # moving an appointment to another date or time (copied from Medical Web)
 │   ├── session-expiry-saga.ts # counts the session's time: the warning and the end (adapted from Medical Web)
@@ -271,7 +277,7 @@ src/
     └── tokens.ts          # colors (Medical Web's), spacing, radius and the minimum touch size
 e2e/                       # end-to-end flows (Maestro) and the fake API that answers them
 index.js                   # registers the app with React Native
-jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain, files and viewers)
+jest.setup.js              # mocks for what only exists on a phone (safe area insets, AsyncStorage, Keychain, files, viewers, picker and camera)
 jest.setup-after-env.ts    # starts the fake API (MSW) and empties what was saved after every test
 mocks/                     # the fake API's answers (MSW), shaped like the real API
 scripts/
@@ -288,7 +294,7 @@ sonar-project.properties   # SonarQube Cloud: sources, tests and the coverage re
 4. ~~Authentication: Bearer token in the API, Keychain/Keystore, sign in, sign up, sign out and session expiry~~ ✅
 5. ~~Public catalog: services and doctors~~ ✅
 6. ~~Patient area: profile, booking, my appointments, access log~~ ✅
-7. Patient records: medical history and files
+7. ~~Patient records: medical history and files~~ ✅
 8. Chat with the front desk, in real time
 9. Doctor area: agenda, weekly schedule and time off
 10. Records for doctors: medical history, clinical notes and files

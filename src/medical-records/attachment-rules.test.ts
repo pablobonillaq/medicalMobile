@@ -1,10 +1,11 @@
+// Adapted from medical-web (src/medical-records/attachment-rules.test.ts), with Jest instead of
+// Vitest, and a picked file's size and type instead of a File
 import { testAttachments } from '@mocks/medical-records'
 import { en } from '@/i18n/dictionaries/en'
 import { es } from '@/i18n/dictionaries/es'
 import { attachmentItems, fileSize, validateFile } from './attachment-rules'
 
-const file = (size: number, type = 'application/pdf') =>
-  new File([new Uint8Array(size)], 'estudio.pdf', { type })
+const file = (size: number, type = 'application/pdf') => ({ size, type })
 
 describe('validateFile', () => {
   it('accepts a PDF or an image of up to 10 MB', () => {

@@ -34,6 +34,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+		<key>NSCameraUsageDescription</key>
+	<string>La app usa la cámara para tomar fotos de tus estudios y recetas y subirlas a tu expediente.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>RCTNewArchEnabled</key>

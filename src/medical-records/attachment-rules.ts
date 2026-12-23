@@ -1,3 +1,5 @@
+// Adapted from medical-web (src/medical-records/attachment-rules.ts): validateFile takes what the
+// phone's pickers give, its size and type, instead of a File
 import { appointmentDate } from '@/appointments/format'
 import type { Role } from '@/auth/types'
 import type { Locale } from '@/i18n/config'
@@ -9,7 +11,7 @@ export type FileError = 'required' | 'empty' | 'tooLarge' | 'type'
 
 // The API's rules for a file, checked before sending: one file, not empty, 10 MB at most and of
 // an allowed type (the type the browser says; the API checks the content too). null when fine
-export function validateFile(file: File | null): FileError | null {
+export function validateFile(file: Pick<File, 'size' | 'type'> | null): FileError | null {
   if (!file) return 'required'
   if (file.size === 0) return 'empty'
   if (file.size > MAX_FILE_SIZE) return 'tooLarge'

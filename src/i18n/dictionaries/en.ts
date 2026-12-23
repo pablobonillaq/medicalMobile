@@ -1291,6 +1291,17 @@ export const en: Dictionary = {
       open: 'Open',
       openNamed: 'Open {name}',
       opening: 'opening',
+      chooseFile: 'Choose file',
+      takePhoto: 'Take photo',
+      chosen: 'Chosen: {name}, {size}',
+      noFile: "You haven't chosen a file yet.",
+      photoName: 'photo-{date}.jpg',
+      pickErrors: {
+        cameraUnavailable: 'This phone has no camera available.',
+        permission:
+          "The app isn't allowed to use the camera. You can allow it in the phone's settings.",
+        unknown: "We couldn't open the picker. Try again.",
+      },
       openErrorTitle: "We couldn't open the file",
       openErrors: {
         noApp: 'This phone has no app to open this type of file.',
